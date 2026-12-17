@@ -171,6 +171,12 @@ func overlaps(a, b *WorkLogEntry) bool {
 	return a.Start.Before(endOrMax(b)) && b.Start.Before(endOrMax(a))
 }
 
+// CheckOverlap returns an *OverlapError if entry overlaps an entry in
+// Entries or the running entry, without adding it.
+func (pcd *PunchcardData) CheckOverlap(entry *WorkLogEntry) error {
+	return pcd.checkOverlap(entry, true)
+}
+
 // checkOverlap returns an *OverlapError if entry overlaps any entry in
 // Entries or, if includeCurrent is set, the running entry.
 func (pcd *PunchcardData) checkOverlap(entry *WorkLogEntry, includeCurrent bool) error {

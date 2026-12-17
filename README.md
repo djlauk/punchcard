@@ -28,6 +28,16 @@ report:
   # (times are always recorded exactly; use `report ... --exact` to see them)
   # for details on the format see https://pkg.go.dev/time#ParseDuration
   roundTo: 15m
+
+# optional: weekly recurring entries, see `punchcard template apply --help`
+templates:
+  workweek:
+    - weekday: monday
+      start: "07:15"
+      end: "07:30"
+      project: work.teaching
+      message: setup classroom
+      reference: room 12   # optional
 ```
 
 Run the commands for instructions and/or examples:

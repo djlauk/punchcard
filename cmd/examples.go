@@ -42,6 +42,11 @@ punchcard report summary --start 2020-03-01 --end 2020-04-01
 punchcard report summary --period last-month
 punchcard report daily-totals --period this-week
 
+# fill in recurring work from a template in the config file
+punchcard template list
+punchcard template apply workweek --date today --dry-run
+punchcard template apply workweek --period last-week
+
 # find time that was recorded more than once
 punchcard report overlaps`
 
