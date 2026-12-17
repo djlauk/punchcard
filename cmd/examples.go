@@ -30,16 +30,16 @@ punchcard project add --name 'skynet' --description 'ultimately powerful AI, wha
 punchcard project add --name 'email' --description 'non-project-related email'
 
 # working on stuff
-punchcard work start --project skynet --note 'Design app architecture'
+punchcard work start --project skynet --message 'Design app architecture'
 # start again to change to a different thing
-punchcard work start --project email --note 'Sift through inbox'
+punchcard work start --project email --message 'Sift through inbox'
 punchcard work status
 punchcard work stop
-# pick up where you left (using the same project and note)
-# just like: punchcard work start --project email --note 'Sift through inbox'
+# pick up where you left (using the same project and message)
+# just like: punchcard work start --project email --message 'Sift through inbox'
 punchcard work resume
 # go back to work on the last task of project skynet
-# just like: punchcard work start --project skynet --note 'Design app architecture'
+# just like: punchcard work start --project skynet --message 'Design app architecture'
 punchcard work resume --project skynet
 
 # report a list of recorded times
