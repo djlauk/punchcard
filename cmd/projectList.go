@@ -45,11 +45,11 @@ var projectListCmd = &cobra.Command{
 			p := pcd.Projects[k]
 			if p.Closed {
 				if withClosed {
-					fmt.Printf("\"%s\";\"%s\";\"%s\";\"%v\"\n", p.Name, p.Description, p.Reference, p.Closed)
+					fmt.Println(csvRow(p.Name, p.Description, p.Reference, fmt.Sprint(p.Closed)))
 				}
 				continue
 			}
-			fmt.Printf("\"%s\";\"%s\";\"%s\";\"%v\"\n", p.Name, p.Description, p.Reference, p.Closed)
+			fmt.Println(csvRow(p.Name, p.Description, p.Reference, fmt.Sprint(p.Closed)))
 		}
 	},
 }

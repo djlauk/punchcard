@@ -226,3 +226,21 @@ func TestExpandHome(t *testing.T) {
 		}
 	}
 }
+
+func TestCsvRow(t *testing.T) {
+	cases := []struct {
+		fields   []string
+		expected string
+	}{
+		{[]string{"a", "b"}, `"a";"b"`},
+		{[]string{`say "hi"`, ""}, `"say ""hi""";""`},
+		{[]string{"semi;colon"}, `"semi;colon"`},
+		{[]string{}, ``},
+	}
+	for _, c := range cases {
+		val := csvRow(c.fields...)
+		if val != c.expected {
+			t.Errorf("csvRow(%q) incorrect, expected %v, got %v", c.fields, c.expected, val)
+		}
+	}
+}

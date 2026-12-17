@@ -88,7 +88,12 @@ func printSummary(start *time.Time, end *time.Time, entries map[string]summaryEn
 	sort.Strings(keys)
 	for _, k := range keys {
 		entry := entries[k]
-		fmt.Printf("\"%s\";\"%s\";\"%.2f\";\"%.1f\"\n", entry.Project.Name, entry.Project.Reference, entry.Hours, entry.Hours*100.0/grandTotal)
+		fmt.Println(csvRow(
+			entry.Project.Name,
+			entry.Project.Reference,
+			fmt.Sprintf("%.2f", entry.Hours),
+			fmt.Sprintf("%.1f", entry.Hours*100.0/grandTotal),
+		))
 	}
 	fmt.Printf("\nTOTAL: %.2fh\n", grandTotal)
 }

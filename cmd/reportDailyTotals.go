@@ -100,7 +100,7 @@ func printDailyTotals(start *time.Time, end *time.Time, entries map[string]daily
 	sort.Strings(keys)
 	for _, k := range keys {
 		entry := entries[k]
-		fmt.Printf("\"%s\";\"%.2f\"\n", entry.Date, entry.Hours)
+		fmt.Println(csvRow(entry.Date, fmt.Sprintf("%.2f", entry.Hours)))
 	}
 	fmt.Printf("\nTOTAL: %.2fh\n", grandTotal)
 }

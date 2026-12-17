@@ -36,6 +36,16 @@ func expandHome(path string) (string, error) {
 	return filepath.Join(home, path[1:]), nil
 }
 
+// csvRow formats fields as a row of semicolon separated values.
+// Every field is quoted, quotes within fields are doubled (RFC 4180).
+func csvRow(fields ...string) string {
+	quoted := make([]string, len(fields))
+	for i, f := range fields {
+		quoted[i] = `"` + strings.ReplaceAll(f, `"`, `""`) + `"`
+	}
+	return strings.Join(quoted, ";")
+}
+
 func readData() *data.PunchcardData {
 	dataFile, err := expandHome(viper.GetString("storage.data"))
 	if err != nil {

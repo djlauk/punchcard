@@ -79,7 +79,15 @@ func printEntryHeader() {
 }
 
 func printEntry(id int, entry *data.WorkLogEntry) {
-	fmt.Printf("\"%d\";\"%s\";\"%s\";\"%.2f\";\"%s\";\"%s\";\"%s\"\n", id, formatDateTime(&entry.Start), formatDateTime(&entry.End), entry.End.Local().Sub(entry.Start.Local()).Hours(), entry.Project, entry.Message, entry.Reference)
+	fmt.Println(csvRow(
+		fmt.Sprint(id),
+		formatDateTime(&entry.Start),
+		formatDateTime(&entry.End),
+		fmt.Sprintf("%.2f", entry.End.Local().Sub(entry.Start.Local()).Hours()),
+		entry.Project,
+		entry.Message,
+		entry.Reference,
+	))
 }
 
 func init() {
