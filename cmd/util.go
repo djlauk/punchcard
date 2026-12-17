@@ -4,10 +4,11 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/djlauk/punchcard/data"
-	"github.com/mitchellh/go-homedir"
 	"github.com/spf13/viper"
 )
 
@@ -23,8 +24,20 @@ const TimeFormat = "15:04:05"
 // TimeFmtHHMM is a time format with hours and minutes only
 const TimeFmtHHMM = "15:04"
 
+// expandHome replaces a leading "~" in path with the user's home directory.
+func expandHome(path string) (string, error) {
+	if path != "~" && !strings.HasPrefix(path, "~/") && !strings.HasPrefix(path, `~`+string(filepath.Separator)) {
+		return path, nil
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(home, path[1:]), nil
+}
+
 func readData() *data.PunchcardData {
-	dataFile, err := homedir.Expand(viper.GetString("storage.data"))
+	dataFile, err := expandHome(viper.GetString("storage.data"))
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -45,7 +58,7 @@ func readData() *data.PunchcardData {
 }
 
 func writeData(pcd *data.PunchcardData) {
-	dataFile, err := homedir.Expand(viper.GetString("storage.data"))
+	dataFile, err := expandHome(viper.GetString("storage.data"))
 	if err != nil {
 		log.Fatal(err)
 	}

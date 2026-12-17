@@ -22,7 +22,7 @@ import (
 	"os"
 	"time"
 
-	"gopkg.in/yaml.v2"
+	"go.yaml.in/yaml/v4"
 )
 
 // Project is a container for WorkLogEntry objects.
@@ -163,34 +163,21 @@ func newPunchcardData() *PunchcardData {
 // ReadData reads all the data from the data file
 func ReadData(path string) (*PunchcardData, error) {
 	punchcardData := newPunchcardData()
-	file, err := os.Open(path)
+	content, err := os.ReadFile(path)
 	if err != nil {
 		return punchcardData, err
 	}
-	defer file.Close()
-
-	d := yaml.NewDecoder(file)
-	err = d.Decode(punchcardData)
+	err = yaml.Load(content, punchcardData)
 	return punchcardData, err
 }
 
-// WriteData reads all the data from the data file
+// WriteData writes all the data to the data file
 func WriteData(path string, pcd *PunchcardData) error {
-	file, err := os.Create(path)
+	content, err := yaml.Dump(pcd)
 	if err != nil {
 		return err
 	}
-	defer file.Close()
-
-	// Init new YAML decode
-	encoder := yaml.NewEncoder(file)
-
-	// Start YAML decoding from file
-	if err := encoder.Encode(pcd); err != nil {
-		return err
-	}
-
-	return nil
+	return os.WriteFile(path, content, 0o666)
 }
 
 // CheckEntry validates a WorkLogEntry

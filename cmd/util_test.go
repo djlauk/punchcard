@@ -18,6 +18,8 @@ along with this program. If not, see <http://www.gnu.org/licenses/>.
 package cmd
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 )
@@ -199,5 +201,28 @@ func TestParseDateUnderstandsYesterday(t *testing.T) {
 	}
 	if expected.Sub(val).Milliseconds() > 100 {
 		t.Errorf("val incorrect, expected %v, got %v", expected, val)
+	}
+}
+
+func TestExpandHome(t *testing.T) {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	cases := map[string]string{
+		"~":                     home,
+		"~/punchcard/data.yaml": filepath.Join(home, "punchcard", "data.yaml"),
+		"/abs/data.yaml":        "/abs/data.yaml",
+		"rel/data.yaml":         "rel/data.yaml",
+		"~other/data.yaml":      "~other/data.yaml",
+	}
+	for in, expected := range cases {
+		val, err := expandHome(in)
+		if err != nil {
+			t.Errorf("expandHome(%q) failed: %v", in, err)
+		}
+		if val != expected {
+			t.Errorf("expandHome(%q) incorrect, expected %v, got %v", in, expected, val)
+		}
 	}
 }

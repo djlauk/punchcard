@@ -18,7 +18,6 @@ along with this program. If not, see <http://www.gnu.org/licenses/>.
 package data
 
 import (
-	"io/ioutil"
 	"os"
 	"testing"
 	"time"
@@ -94,7 +93,7 @@ entries:
 `
 
 func TestReadData(t *testing.T) {
-	file, err := ioutil.TempFile("", "punchcard.data.*.yaml")
+	file, err := os.CreateTemp("", "punchcard.data.*.yaml")
 	if err != nil {
 		t.Error(err)
 	}
@@ -146,7 +145,7 @@ func TestReadDataReturnsEmptyData(t *testing.T) {
 }
 
 func TestWriteDataWorks(t *testing.T) {
-	testFile, err := ioutil.TempFile("", "punchcard.data.*.yaml")
+	testFile, err := os.CreateTemp("", "punchcard.data.*.yaml")
 	if err != nil {
 		t.Error(err)
 	}
@@ -163,7 +162,7 @@ func TestWriteDataWorks(t *testing.T) {
 }
 
 func TestWriteDataReadDataRoundTrip(t *testing.T) {
-	testFile, err := ioutil.TempFile("", "punchcard.data.*.yaml")
+	testFile, err := os.CreateTemp("", "punchcard.data.*.yaml")
 	if err != nil {
 		t.Error(err)
 	}
