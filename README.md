@@ -2,6 +2,17 @@
 
 A simple CLI for tracking time.
 
+## Installation
+
+Download `punchcard.exe` (Windows) or `punchcard-linux-amd64` (Linux) from the [latest release](https://github.com/djlauk/punchcard/releases/latest), and put it somewhere on your `PATH`.
+`SHA256SUMS` lists the checksums for verifying the download.
+
+Or, with [Go](https://go.dev/) installed, build and install it yourself:
+
+```
+go install github.com/djlauk/punchcard@latest
+```
+
 ## Getting started
 
 Create a configuration file in `$HOME/.punchcard.yaml`:
