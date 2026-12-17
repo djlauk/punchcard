@@ -48,7 +48,10 @@ punchcard report list --start 2020-03-01 --end 2020-04-01
 punchcard report list --last 10
 
 # report a summary: hours per project and total
-punchcard report summary --start 2020-03-01 --end 2020-04-01`
+punchcard report summary --start 2020-03-01 --end 2020-04-01
+
+# find time that was recorded more than once
+punchcard report overlaps`
 
 // examplesCmd represents the examples command
 var examplesCmd = &cobra.Command{

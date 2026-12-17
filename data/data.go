@@ -21,6 +21,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 	"time"
 
 	"go.yaml.in/yaml/v4"
@@ -96,6 +97,9 @@ func (pcd *PunchcardData) AddEntry(entry *WorkLogEntry) error {
 	if err := CheckEntry(entry, pcd.Projects); err != nil {
 		return err
 	}
+	if err := pcd.checkOverlap(entry, true); err != nil {
+		return err
+	}
 	pcd.Entries = append(pcd.Entries, *entry)
 	return nil
 }
@@ -108,6 +112,9 @@ func (pcd *PunchcardData) SetCurrent(entry *WorkLogEntry) error {
 	if pcd.Current != nil {
 		return fmt.Errorf("already working on something")
 	}
+	if err := pcd.checkOverlap(entry, false); err != nil {
+		return err
+	}
 	pcd.Current = entry
 	return nil
 }
@@ -117,13 +124,97 @@ func (pcd *PunchcardData) FinishCurrent(t time.Time) error {
 	if pcd.Current == nil {
 		return fmt.Errorf("not working on anything")
 	}
-	pcd.Current.End = t
-	if err := pcd.AddEntry(pcd.Current); err != nil {
+	// Work on a copy, so Current stays untouched if the entry is rejected.
+	finished := *pcd.Current
+	finished.End = t
+	if err := CheckEntry(&finished, pcd.Projects); err != nil {
 		return err
 	}
-
+	// Current is the entry being finished, so don't check against it.
+	if err := pcd.checkOverlap(&finished, false); err != nil {
+		return err
+	}
+	pcd.Entries = append(pcd.Entries, finished)
 	pcd.Current = nil
 	return nil
+}
+
+// OverlapError reports that an entry overlaps an existing one.
+type OverlapError struct {
+	// Index of the existing entry in Entries, or -1 for Current.
+	Index int
+	// Entry is the existing entry.
+	Entry WorkLogEntry
+}
+
+func (e *OverlapError) Error() string {
+	const layout = "2006-01-02T15:04:05"
+	start := e.Entry.Start.Local().Format(layout)
+	if e.Index < 0 {
+		return fmt.Sprintf("overlaps with the running entry (project %s, started %s)", e.Entry.Project, start)
+	}
+	end := e.Entry.End.Local().Format(layout)
+	return fmt.Sprintf("overlaps with entry %d (project %s, %s - %s)", e.Index, e.Entry.Project, start, end)
+}
+
+// endOrMax returns the end of an entry, treating a missing end (an entry
+// that is still running) as open-ended.
+func endOrMax(e *WorkLogEntry) time.Time {
+	if e.End.IsZero() {
+		return time.Unix(1<<62, 0)
+	}
+	return e.End
+}
+
+// overlaps reports whether two entries share any time. Entries are
+// half-open intervals: one ending at 10:00 and another starting at 10:00
+// do not overlap.
+func overlaps(a, b *WorkLogEntry) bool {
+	return a.Start.Before(endOrMax(b)) && b.Start.Before(endOrMax(a))
+}
+
+// checkOverlap returns an *OverlapError if entry overlaps any entry in
+// Entries or, if includeCurrent is set, the running entry.
+func (pcd *PunchcardData) checkOverlap(entry *WorkLogEntry, includeCurrent bool) error {
+	for i := range pcd.Entries {
+		if overlaps(entry, &pcd.Entries[i]) {
+			return &OverlapError{Index: i, Entry: pcd.Entries[i]}
+		}
+	}
+	if includeCurrent && pcd.Current != nil && pcd.Current != entry && overlaps(entry, pcd.Current) {
+		return &OverlapError{Index: -1, Entry: *pcd.Current}
+	}
+	return nil
+}
+
+// Overlap is a pair of indexes of overlapping entries in a WorkLog.
+type Overlap struct {
+	First, Second int
+}
+
+// FindOverlaps returns overlapping entries in a work log. Each entry that
+// overlaps an earlier-starting one is reported once, paired with the
+// overlapping entry that ends last.
+func FindOverlaps(entries WorkLog) []Overlap {
+	order := make([]int, len(entries))
+	for i := range order {
+		order[i] = i
+	}
+	sort.SliceStable(order, func(a, b int) bool {
+		return entries[order[a]].Start.Before(entries[order[b]].Start)
+	})
+
+	var result []Overlap
+	latest := -1 // the entry ending last among those seen so far
+	for _, i := range order {
+		if latest >= 0 && overlaps(&entries[latest], &entries[i]) {
+			result = append(result, Overlap{First: latest, Second: i})
+		}
+		if latest < 0 || endOrMax(&entries[i]).After(endOrMax(&entries[latest])) {
+			latest = i
+		}
+	}
+	return result
 }
 
 // GetEntry returns the WorkLogEntry at index, or nil if index < 0 or index >= len(pcd.Entries)
