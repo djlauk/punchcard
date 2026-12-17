@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Daniel J. Lauk <djlauk@users.noreply.github.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 # Builds and publishes a GitHub release when a version tag is pushed.
 # The tag is made by scripts/release.sh or scripts/release.ps1, which have
 # already committed CHANGELOG.md; this workflow only builds and never

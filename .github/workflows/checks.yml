@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Daniel J. Lauk <djlauk@users.noreply.github.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 # Run all tests and checks on every push; open an issue if they fail.
 name: Checks
 

@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 Daniel J. Lauk <djlauk@users.noreply.github.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 # Prepares a release locally: runs the checks, regenerates CHANGELOG.md,
 # commits it as "chore(release): X.Y.Z" and tags that commit as vX.Y.Z.
 # The program takes its version from the tag. It does not push; pushing
