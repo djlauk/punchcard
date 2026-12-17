@@ -46,30 +46,10 @@ Some short information on how to keep this going. (Because I tend to forget thes
 I use [git-cliff](https://git-cliff.org/) to generate the [CHANGELOG](./CHANGELOG.md) from the [conventional commits](https://www.conventionalcommits.org/) and to determine the next version number.
 The version shown by `punchcard --version` comes from the git tag; there's no version number to update in the code.
 
-Run these steps in Git Bash:
-
-1.  Check that everything is fine:
-
-    ```sh
-    go vet ./... && go test ./... && go run golang.org/x/vuln/cmd/govulncheck@latest ./...
-    ```
-
-1.  Determine the next version (e.g. `v0.5.0`):
-
-    ```sh
-    v=$(git cliff --bumped-version) && echo "$v"
-    ```
-
-1.  Update the changelog, commit and tag:
-
-    ```sh
-    git cliff --bump -o CHANGELOG.md
-    git add CHANGELOG.md
-    git commit -m "chore(release): ${v#v}"
-    git tag -a "$v" -m "chore(release): ${v#v}"
-    ```
-
-1.  Publish: `git push --follow-tags origin master`
+1.  Find the next version: `git cliff --bumped-version` (e.g. `v0.5.0`).
+1.  On `master`, with a clean working tree, run `scripts/release.sh 0.5.0` (Git Bash) or `pwsh scripts/release.ps1 0.5.0` (PowerShell).
+    It runs the checks, updates the changelog, and commits and tags the release.
+1.  Publish: `git push origin master v0.5.0`
 
 ## LICENSE
 
