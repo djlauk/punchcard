@@ -18,6 +18,7 @@ along with this program. If not, see <http://www.gnu.org/licenses/>.
 package cmd
 
 import (
+	"errors"
 	"fmt"
 	"os"
 
@@ -29,6 +30,9 @@ import (
 var VERSION = "0.4.7"
 
 var cfgFile string
+
+// configErr holds an error from initConfig, which cannot return one.
+var configErr error
 var verbose bool
 
 // rootCmd represents the base command when called without any subcommands
@@ -40,11 +44,27 @@ billable hours or just out of curiosity, where your time goes.`,
 	Version: VERSION,
 	// Errors are printed once, by Execute.
 	SilenceErrors: true,
-	PersistentPreRun: func(cmd *cobra.Command, args []string) {
+	PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
 		// Flags have been parsed and validated at this point. Errors from
 		// here on are not usage errors, so don't print the usage for them.
 		cmd.SilenceUsage = true
+		if !needsConfig(cmd) {
+			return nil
+		}
+		return configErr
 	},
+}
+
+// needsConfig reports whether cmd reads the configuration. Commands that
+// don't (help, examples, shell completion) work even with a broken config.
+func needsConfig(cmd *cobra.Command) bool {
+	for c := cmd; c != nil; c = c.Parent() {
+		switch c.Name() {
+		case "help", "examples", "completion", cobra.ShellCompRequestCmd, cobra.ShellCompNoDescRequestCmd:
+			return false
+		}
+	}
+	return true
 }
 
 // Execute adds all child commands to the root command and sets flags appropriately.
@@ -80,8 +100,8 @@ func initConfig() {
 		// Find home directory.
 		home, err := os.UserHomeDir()
 		if err != nil {
-			fmt.Println(err)
-			os.Exit(1)
+			configErr = err
+			return
 		}
 
 		// Search config in home directory with name ".punchcard" (without extension).
@@ -91,10 +111,17 @@ func initConfig() {
 
 	viper.AutomaticEnv() // read in environment variables that match
 
-	// If a config file is found, read it in.
-	if err := viper.ReadInConfig(); err == nil {
-		if verbose {
-			fmt.Println("Using config file:", viper.ConfigFileUsed())
+	// If a config file is found, read it in. Not finding one in the
+	// default location is fine; a broken one, or a missing one that was
+	// given with --config, is an error.
+	if err := viper.ReadInConfig(); err != nil {
+		var notFound viper.ConfigFileNotFoundError
+		if cfgFile != "" || !errors.As(err, &notFound) {
+			configErr = fmt.Errorf("reading config file: %w", err)
 		}
+		return
+	}
+	if verbose {
+		fmt.Println("Using config file:", viper.ConfigFileUsed())
 	}
 }
