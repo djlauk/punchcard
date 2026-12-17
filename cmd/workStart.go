@@ -74,7 +74,7 @@ func init() {
 	workStartCmd.Flags().StringP("project", "p", "", "Name of the project")
 	workStartCmd.Flags().StringP("message", "m", "", "Log message")
 	workStartCmd.Flags().StringP("reference", "r", "", "External reference (e.g. URL, bug id, ...)")
-	workStartCmd.Flags().StringP("time", "t", "now", "Time when work started")
+	workStartCmd.Flags().StringP("time", "t", "now", "Time when work started: now, HH:MM[:SS] (today), YYYY-MM-DDTHH:MM[:SS] or relative like -15m")
 
 	workStartCmd.MarkFlagRequired("project")
 	workStartCmd.MarkFlagRequired("message")

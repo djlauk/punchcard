@@ -301,3 +301,20 @@ func TestDataFilePathRequiresConfig(t *testing.T) {
 		t.Error("expected error when storage.data is not configured")
 	}
 }
+
+func TestParseTimeDateTime(t *testing.T) {
+	cases := map[string]time.Time{
+		"2020-03-24T17:05":    time.Date(2020, 3, 24, 17, 5, 0, 0, time.Local),
+		"2020-03-24T17:05:30": time.Date(2020, 3, 24, 17, 5, 30, 0, time.Local),
+	}
+	for s, expected := range cases {
+		if val := mustParseTime(t, s); !val.Equal(expected) {
+			t.Errorf("parseTime(%q) incorrect, expected %v, got %v", s, expected, val)
+		}
+	}
+	for _, s := range []string{"2020-03-24", "2020-03-24 17:05", "2020-02-30T17:05", "2020-03-24T25:00", "2020-03-24T17"} {
+		if _, err := parseTime(s); err == nil {
+			t.Errorf("parseTime(%q): expected error", s)
+		}
+	}
+}

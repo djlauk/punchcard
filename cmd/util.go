@@ -27,6 +27,9 @@ const TimeFormat = "15:04:05"
 // TimeFmtHHMM is a time format with hours and minutes only
 const TimeFmtHHMM = "15:04"
 
+// DateTimeFmtHHMM is a date time format with hours and minutes only
+const DateTimeFmtHHMM = "2006-01-02T15:04"
+
 // expandHome replaces a leading "~" in path with the user's home directory.
 func expandHome(path string) (string, error) {
 	if path != "~" && !strings.HasPrefix(path, "~/") && !strings.HasPrefix(path, `~`+string(filepath.Separator)) {
@@ -109,22 +112,25 @@ func parseTime(s string) (time.Time, error) {
 	if err == nil {
 		return time.Now().Local().Add(d).Truncate(time.Second), nil
 	}
-	// not a duration, try absolute time, then
-	invalid := fmt.Errorf("invalid time %q: use \"now\", HH:MM, HH:MM:SS or a relative time like -15m", s)
-	if len(s) == len(TimeFmtHHMM) {
-		s += ":00"
+	// not a duration: a date and time, e.g. 2020-03-24T17:00
+	for _, layout := range []string{DateTimeFormat, DateTimeFmtHHMM} {
+		if len(s) == len(layout) {
+			if t, err := time.ParseInLocation(layout, s, time.Local); err == nil {
+				return t, nil
+			}
+		}
 	}
-	if len(s) != len(TimeFormat) {
-		return time.Time{}, invalid
+	// or a time today, e.g. 17:00
+	for _, layout := range []string{TimeFormat, TimeFmtHHMM} {
+		if len(s) == len(layout) {
+			if t, err := time.ParseInLocation(layout, s, time.Local); err == nil {
+				hour, minute, second := t.Clock()
+				year, month, day := time.Now().Date()
+				return time.Date(year, month, day, hour, minute, second, 0, time.Local), nil
+			}
+		}
 	}
-	t, err := time.ParseInLocation(TimeFormat, s, time.Local)
-	if err != nil {
-		return time.Time{}, invalid
-	}
-	hour, minute, second := t.Clock()
-	year, month, day := time.Now().Date()
-	result := time.Date(year, month, day, hour, minute, second, 0, time.Local)
-	return result, nil
+	return time.Time{}, fmt.Errorf("invalid time %q: use \"now\", HH:MM[:SS] (today), YYYY-MM-DDTHH:MM[:SS] or a relative time like -15m", s)
 }
 
 // relativeDay returns the start of the day that is days calendar days

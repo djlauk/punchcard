@@ -24,9 +24,10 @@ var workStatusCmd = &cobra.Command{
 		}
 		PrintStatus(pcd.Current, true)
 		if pcd.Current != nil && startedOnEarlierDay(pcd.Current.Start, time.Now()) {
-			fmt.Fprintln(os.Stderr, `
+			fmt.Fprintf(os.Stderr, `
 Warning: this started on an earlier day. If you forgot to stop it, stop it
-at the right time using a relative time, e.g. "punchcard work stop -t -10h".`)
+at the right time: punchcard work stop -t %sTHH:MM
+`, formatDate(&pcd.Current.Start))
 		}
 		return nil
 	},

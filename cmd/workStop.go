@@ -44,5 +44,5 @@ func init() {
 	// Cobra supports local flags which will only run when this command
 	// is called directly, e.g.:
 	// workStopCmd.Flags().BoolP("toggle", "t", false, "Help message for toggle")
-	workStopCmd.Flags().StringP("time", "t", "now", "Time when work stopped")
+	workStopCmd.Flags().StringP("time", "t", "now", "Time when work stopped: now, HH:MM[:SS] (today), YYYY-MM-DDTHH:MM[:SS] or relative like -15m")
 }

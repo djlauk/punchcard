@@ -91,7 +91,7 @@ func init() {
 	// Cobra supports local flags which will only run when this command
 	// is called directly, e.g.:
 	// workResumeCmd.Flags().BoolP("toggle", "t", false, "Help message for toggle")
-	workResumeCmd.Flags().StringP("time", "t", "now", "Time when work was resumed")
+	workResumeCmd.Flags().StringP("time", "t", "now", "Time when work was resumed: now, HH:MM[:SS] (today), YYYY-MM-DDTHH:MM[:SS] or relative like -15m")
 	workResumeCmd.Flags().StringP("project", "p", "", "Project to resume")
 	workResumeCmd.Flags().Int("id", -1, "ID of entry to resume (as shown by 'report list')")
 	workResumeCmd.Flags().BoolP("finish-current", "f", false, "Finish current work and then resume")
