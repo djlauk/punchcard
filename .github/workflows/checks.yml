@@ -1,10 +1,15 @@
 # SPDX-FileCopyrightText: 2026 Daniel J. Lauk <djlauk@users.noreply.github.com>
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-# Run all tests and checks on every push; open an issue if they fail.
+# Run all tests and checks on every push, and weekly to catch newly
+# published vulnerabilities. If they fail, open an issue, or comment on the
+# open one for the same branch.
 name: Checks
 
-on: push
+on:
+  push:
+  schedule:
+    - cron: "17 6 * * 1" # Mondays, 06:17 UTC; runs on the default branch
 
 permissions:
   contents: read
@@ -29,7 +34,7 @@ jobs:
       - name: Check for known vulnerabilities
         run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
 
-      - name: Open an issue
+      - name: Open an issue, or comment on the open one
         if: failure()
         env:
           GH_TOKEN: ${{ github.token }}
@@ -38,6 +43,12 @@ jobs:
           BRANCH: ${{ github.ref_name }}
           COMMIT: ${{ github.sha }}
         run: |
-          gh issue create \
-            --title "Checks failed on $BRANCH" \
-            --body "The checks failed for commit $COMMIT on branch \`$BRANCH\`. See $RUN_URL"
+          title="Checks failed on $BRANCH"
+          body="The checks failed for commit $COMMIT on branch \`$BRANCH\`. See $RUN_URL"
+          open=$(gh issue list --state open --limit 100 --json number,title |
+            jq -r --arg title "$title" 'first(.[] | select(.title == $title) | .number) // empty')
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body "$body"
+          else
+            gh issue create --title "$title" --body "$body"
+          fi
