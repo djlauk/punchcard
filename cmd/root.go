@@ -21,13 +21,23 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"runtime/debug"
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 )
 
-// VERSION is the program version
-var VERSION = "0.4.7"
+// version returns the program version, as recorded by the Go toolchain:
+// the module version for `go install ...@vX.Y.Z`, and the version derived
+// from the git tag for `go build` in a checkout (e.g. v0.5.0, or something
+// like v0.5.1-0.20261217101500-abcdef123456+dirty between releases).
+func version() string {
+	info, ok := debug.ReadBuildInfo()
+	if !ok || info.Main.Version == "" {
+		return "(devel)"
+	}
+	return info.Main.Version
+}
 
 var cfgFile string
 
@@ -41,7 +51,7 @@ var rootCmd = &cobra.Command{
 	Short: "A simple CLI for tracking time",
 	Long: `Punchcard is a CLI tool for tracking time. You can use it for tracking
 billable hours or just out of curiosity, where your time goes.`,
-	Version: VERSION,
+	Version: version(),
 	// Errors are printed once, by Execute.
 	SilenceErrors: true,
 	PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
