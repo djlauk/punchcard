@@ -1,6 +1,8 @@
 # Changelog
 
-All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
+All notable changes to this project will be documented in this file.
+
+<!-- git-cliff: end of header -->
 
 ### [0.4.7](https://github.com/djlauk/punchcard/compare/v0.4.6...v0.4.7) (2020-09-02)
 

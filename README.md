@@ -43,11 +43,13 @@ Some short information on how to keep this going. (Because I tend to forget thes
 
 ### Releasing a new version
 
-I use [standard-version](https://github.com/conventional-changelog/standard-version#readme) to generate the [CHANGELOG](./CHANGELOG.md).
+I use [git-cliff](https://git-cliff.org/) to generate the [CHANGELOG](./CHANGELOG.md) from the [conventional commits](https://www.conventionalcommits.org/).
 
-1.  Run `standard-version --dry-run`. Note the next version number.
-1.  Increase the version number in `cmd/root.go` and `git add cmd/root.go`.
-1.  Run `standard-version --commit-all`.
+1.  Run `git cliff --bumped-version`. Note the next version number, e.g. `v0.5.0`.
+1.  Set the version number in `cmd/root.go` (without the `v`).
+1.  Run `git cliff --unreleased --tag v0.5.0 --prepend CHANGELOG.md`.
+1.  Run `git commit -am "chore(release): 0.5.0"`.
+1.  Run `git tag -a v0.5.0 -m "chore(release): 0.5.0"`.
 1.  Run `git push --follow-tags origin master`.
 
 ## LICENSE

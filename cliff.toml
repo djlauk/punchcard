@@ -1,0 +1,13 @@
+# git-cliff configuration, see https://git-cliff.org/docs/configuration
+# Everything not set here uses git-cliff's defaults.
+
+[changelog]
+# Kept when prepending: `git cliff --prepend` inserts below the marker.
+header = """
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+<!-- git-cliff: end of header -->
+
+"""
