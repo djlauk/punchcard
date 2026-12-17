@@ -92,10 +92,18 @@ func printSummary(start *time.Time, end *time.Time, entries map[string]summaryEn
 			entry.Project.Name,
 			entry.Project.Reference,
 			fmt.Sprintf("%.2f", entry.Hours),
-			fmt.Sprintf("%.1f", entry.Hours*100.0/grandTotal),
+			fmt.Sprintf("%.1f", percentOf(entry.Hours, grandTotal)),
 		))
 	}
 	fmt.Printf("\nTOTAL: %.2fh\n", grandTotal)
+}
+
+// percentOf returns part as a percentage of total, or 0 if total is 0.
+func percentOf(part float64, total float64) float64 {
+	if total == 0 {
+		return 0
+	}
+	return part * 100.0 / total
 }
 
 func init() {
