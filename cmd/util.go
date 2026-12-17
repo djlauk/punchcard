@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/djlauk/punchcard/data"
+	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 )
 
@@ -95,17 +96,15 @@ func startOfDay(t time.Time) time.Time {
 }
 
 func parseTime(s string) (time.Time, error) {
-	// If 'roundTimestampsTo' is not set in the configuration,
-	// roundTo will be 0 and the rounding will not have any effect.
-	// so, no harm done.
-	roundTo := viper.GetDuration("roundTimestampsTo")
+	// Times are stored exactly (to the second). Rounding is applied when
+	// reporting, see roundEntries.
 	if s == "now" {
-		return time.Now().Local().Round(roundTo), nil
+		return time.Now().Local().Truncate(time.Second), nil
 	}
 	// maybe it's a duration (for a relative time stamp)
 	d, err := time.ParseDuration(s)
 	if err == nil {
-		return time.Now().Local().Add(d).Round(roundTo), nil
+		return time.Now().Local().Add(d).Truncate(time.Second), nil
 	}
 	// not a duration, try absolute time, then
 	invalid := fmt.Errorf("invalid time %q: use \"now\", HH:MM, HH:MM:SS or a relative time like -15m", s)
@@ -143,6 +142,54 @@ func parseDate(s string) (time.Time, error) {
 		return time.Time{}, fmt.Errorf("invalid date %q: use YYYY-MM-DD, \"today\", \"yesterday\", \"tomorrow\" or \"now\"", s)
 	}
 	return t, nil
+}
+
+// roundingStep returns the duration configured in roundTimestampsTo,
+// or 0 if rounding is not configured.
+func roundingStep() (time.Duration, error) {
+	s := viper.GetString("roundTimestampsTo")
+	if s == "" {
+		return 0, nil
+	}
+	step, err := time.ParseDuration(s)
+	if err != nil || step < 0 {
+		return 0, fmt.Errorf("invalid roundTimestampsTo %q in config: use a duration like 15m", s)
+	}
+	return step, nil
+}
+
+// roundEntries returns a copy of entries with start and end rounded to the
+// nearest multiple of step. Rounding the boundaries (not the durations)
+// keeps adjacent entries adjacent, so no time is counted twice.
+// A step of 0 returns the entries unchanged.
+func roundEntries(entries data.WorkLog, step time.Duration) data.WorkLog {
+	if step <= 0 {
+		return entries
+	}
+	rounded := make(data.WorkLog, len(entries))
+	for i, e := range entries {
+		e.Start = e.Start.Round(step)
+		e.End = e.End.Round(step)
+		rounded[i] = e
+	}
+	return rounded
+}
+
+// reportEntries returns the entries to report on: rounded as configured,
+// unless the --exact flag is given.
+func reportEntries(cmd *cobra.Command, entries data.WorkLog) (data.WorkLog, error) {
+	exact, err := cmd.Flags().GetBool("exact")
+	if err != nil {
+		return nil, err
+	}
+	if exact {
+		return entries, nil
+	}
+	step, err := roundingStep()
+	if err != nil {
+		return nil, err
+	}
+	return roundEntries(entries, step), nil
 }
 
 func formatDate(t *time.Time) string {

@@ -48,6 +48,10 @@ var reportDailyTotalsCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
+		entries, err := reportEntries(cmd, pcd.Entries)
+		if err != nil {
+			return err
+		}
 		if strStart != "" && strEnd != "" {
 			start, err := parseDate(strStart)
 			if err != nil {
@@ -59,7 +63,7 @@ var reportDailyTotalsCmd = &cobra.Command{
 			}
 			reportEntries := make(map[string]dailyTotalEntry, 0)
 
-			for _, entry := range pcd.Entries {
+			for _, entry := range entries {
 				if entry.Start.Before(start) || entry.Start.Equal(end) || entry.Start.After(end) {
 					continue
 				}

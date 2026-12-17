@@ -30,6 +30,7 @@ var reportCmd = &cobra.Command{
 
 func init() {
 	rootCmd.AddCommand(reportCmd)
+	reportCmd.PersistentFlags().Bool("exact", false, "Report exact times, ignoring roundTimestampsTo")
 
 	// Here you will define your flags and configuration settings.
 

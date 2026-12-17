@@ -231,7 +231,7 @@ func CheckEntry(w *WorkLogEntry, projects ProjectMap) error {
 	}
 	if !w.End.IsZero() {
 		if w.Start.Equal(w.End) {
-			return fmt.Errorf("start and end are the same (may be a rounding issue)")
+			return fmt.Errorf("start and end are the same")
 		}
 		if !w.Start.Before(w.End) {
 			return fmt.Errorf("start must be before end (or end is zero)")

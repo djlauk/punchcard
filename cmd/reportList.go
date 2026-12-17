@@ -59,21 +59,25 @@ var reportListCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
+		entries, err := reportEntries(cmd, pcd.Entries)
+		if err != nil {
+			return err
+		}
 		printEntryHeader()
 		if showAll {
-			last = len(pcd.Entries)
+			last = len(entries)
 		}
 		if last > 0 {
-			if last > len(pcd.Entries) {
-				last = len(pcd.Entries)
+			if last > len(entries) {
+				last = len(entries)
 			}
 			for i := last; i > 0; i-- {
-				idx := len(pcd.Entries) - i
-				entry := pcd.Entries[idx]
+				idx := len(entries) - i
+				entry := entries[idx]
 				printEntry(idx, &entry)
 			}
 		} else {
-			for idx, entry := range pcd.Entries {
+			for idx, entry := range entries {
 				if entry.Start.Before(start) || entry.Start.Equal(end) || entry.Start.After(end) {
 					continue
 				}

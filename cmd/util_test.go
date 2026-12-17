@@ -42,7 +42,10 @@ func TestParseTimeUnderstandsNow(t *testing.T) {
 	if val.Sub(expected) > 0 {
 		t.Errorf("Time math incorrect: val > expected")
 	}
-	if expected.Sub(val).Milliseconds() > 100 {
+	if val.Nanosecond() != 0 {
+		t.Errorf("val not truncated to seconds: %v", val)
+	}
+	if expected.Sub(val) >= time.Second+100*time.Millisecond {
 		t.Errorf("val incorrect, expected %v, got %v", expected, val)
 	}
 }
@@ -69,7 +72,10 @@ func TestParseTimeRelativePlus5Seconds(t *testing.T) {
 	if val.Sub(expected) > 0 {
 		t.Errorf("Time math incorrect: val > expected")
 	}
-	if expected.Sub(val).Milliseconds() > 100 {
+	if val.Nanosecond() != 0 {
+		t.Errorf("val not truncated to seconds: %v", val)
+	}
+	if expected.Sub(val) >= time.Second+100*time.Millisecond {
 		t.Errorf("val incorrect, expected %v, got %v", expected, val)
 	}
 }
@@ -80,7 +86,10 @@ func TestParseTimeRelativeMinus5Seconds(t *testing.T) {
 	if val.Sub(expected) > 0 {
 		t.Errorf("Time math incorrect: val > expected")
 	}
-	if expected.Sub(val).Milliseconds() > 100 {
+	if val.Nanosecond() != 0 {
+		t.Errorf("val not truncated to seconds: %v", val)
+	}
+	if expected.Sub(val) >= time.Second+100*time.Millisecond {
 		t.Errorf("val incorrect, expected %v, got %v", expected, val)
 	}
 }
@@ -91,7 +100,10 @@ func TestParseTimeRelativePlus5Minutes(t *testing.T) {
 	if val.Sub(expected) > 0 {
 		t.Errorf("Time math incorrect: val > expected")
 	}
-	if expected.Sub(val).Milliseconds() > 100 {
+	if val.Nanosecond() != 0 {
+		t.Errorf("val not truncated to seconds: %v", val)
+	}
+	if expected.Sub(val) >= time.Second+100*time.Millisecond {
 		t.Errorf("val incorrect, expected %v, got %v", expected, val)
 	}
 }
@@ -102,7 +114,10 @@ func TestParseTimeRelativeMinus5Minutes(t *testing.T) {
 	if val.Sub(expected) > 0 {
 		t.Errorf("Time math incorrect: val > expected")
 	}
-	if expected.Sub(val).Milliseconds() > 100 {
+	if val.Nanosecond() != 0 {
+		t.Errorf("val not truncated to seconds: %v", val)
+	}
+	if expected.Sub(val) >= time.Second+100*time.Millisecond {
 		t.Errorf("val incorrect, expected %v, got %v", expected, val)
 	}
 }
@@ -113,7 +128,10 @@ func TestParseTimeRelativePlus5Hours(t *testing.T) {
 	if val.Sub(expected) > 0 {
 		t.Errorf("Time math incorrect: val > expected")
 	}
-	if expected.Sub(val).Milliseconds() > 100 {
+	if val.Nanosecond() != 0 {
+		t.Errorf("val not truncated to seconds: %v", val)
+	}
+	if expected.Sub(val) >= time.Second+100*time.Millisecond {
 		t.Errorf("val incorrect, expected %v, got %v", expected, val)
 	}
 }
@@ -124,7 +142,10 @@ func TestParseTimeRelativeMinus5Hours(t *testing.T) {
 	if val.Sub(expected) > 0 {
 		t.Errorf("Time math incorrect: val > expected")
 	}
-	if expected.Sub(val).Milliseconds() > 100 {
+	if val.Nanosecond() != 0 {
+		t.Errorf("val not truncated to seconds: %v", val)
+	}
+	if expected.Sub(val) >= time.Second+100*time.Millisecond {
 		t.Errorf("val incorrect, expected %v, got %v", expected, val)
 	}
 }
@@ -135,7 +156,10 @@ func TestParseTimeRelativePlusComplex(t *testing.T) {
 	if val.Sub(expected) > 0 {
 		t.Errorf("Time math incorrect: val > expected")
 	}
-	if expected.Sub(val).Milliseconds() > 100 {
+	if val.Nanosecond() != 0 {
+		t.Errorf("val not truncated to seconds: %v", val)
+	}
+	if expected.Sub(val) >= time.Second+100*time.Millisecond {
 		t.Errorf("val incorrect, expected %v, got %v", expected, val)
 	}
 }
@@ -146,7 +170,10 @@ func TestParseTimeRelativeMinusComplex(t *testing.T) {
 	if val.Sub(expected) > 0 {
 		t.Errorf("Time math incorrect: val > expected")
 	}
-	if expected.Sub(val).Milliseconds() > 100 {
+	if val.Nanosecond() != 0 {
+		t.Errorf("val not truncated to seconds: %v", val)
+	}
+	if expected.Sub(val) >= time.Second+100*time.Millisecond {
 		t.Errorf("val incorrect, expected %v, got %v", expected, val)
 	}
 }
