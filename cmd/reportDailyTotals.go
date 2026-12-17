@@ -53,24 +53,29 @@ var reportDailyTotalsCmd = &cobra.Command{
 				if entry.Start.Before(start) || entry.Start.Equal(end) || entry.Start.After(end) {
 					continue
 				}
-				dateStart := formatDate(&entry.Start)
-				dateEnd := formatDate(&entry.End)
-				if dateStart != dateEnd {
-					// split into 2 entries
-					t := entry.End.Local()
-					midnight := time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, time.Local)
-					hoursDay2 := entry.End.Local().Sub(midnight).Hours()
-					hoursDay1 := entry.End.Local().Sub(entry.Start.Local()).Hours() - hoursDay2
-					addToDailyTotal(reportEntries, dateStart, hoursDay1)
-					addToDailyTotal(reportEntries, dateEnd, hoursDay2)
-				} else {
-					addToDailyTotal(reportEntries, dateStart, entry.End.Local().Sub(entry.Start.Local()).Hours())
+				for _, day := range splitByDay(entry.Start, entry.End) {
+					addToDailyTotal(reportEntries, day.Date, day.Hours)
 				}
 			}
 			printDailyTotals(&start, &end, reportEntries)
 		}
 		return nil
 	},
+}
+
+// splitByDay splits the time from start to end at every local midnight
+// and returns the hours on each day.
+func splitByDay(start, end time.Time) []dailyTotalEntry {
+	var days []dailyTotalEntry
+	for t := start.Local(); t.Before(end); {
+		next := startOfDay(t).AddDate(0, 0, 1)
+		if next.After(end) {
+			next = end.Local()
+		}
+		days = append(days, dailyTotalEntry{Date: formatDate(&t), Hours: next.Sub(t).Hours()})
+		t = next
+	}
+	return days
 }
 
 func addToDailyTotal(entries map[string]dailyTotalEntry, date string, hours float64) {
