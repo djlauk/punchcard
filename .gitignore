@@ -1,3 +1,6 @@
 # Binary built by `go build`
 /punchcard
 /punchcard.exe
+
+# Release binaries built by .github/workflows/release.yml
+/dist/

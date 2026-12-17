@@ -49,7 +49,8 @@ The version shown by `punchcard --version` comes from the git tag; there's no ve
 1.  Find the next version: `git cliff --bumped-version` (e.g. `v0.5.0`).
 1.  On `master`, with a clean working tree, run `scripts/release.sh 0.5.0` (Git Bash) or `pwsh scripts/release.ps1 0.5.0` (PowerShell).
     It runs the checks, updates the changelog, and commits and tags the release.
-1.  Publish: `git push origin master v0.5.0`
+1.  Publish: `git push origin master v0.5.0`.
+    Pushing the tag creates the GitHub release, with binaries for Windows and Linux.
 
 ## LICENSE
 
