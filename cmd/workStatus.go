@@ -5,6 +5,7 @@ package cmd
 
 import (
 	"fmt"
+	"os"
 	"time"
 
 	"github.com/djlauk/punchcard/data"
@@ -22,8 +23,19 @@ var workStatusCmd = &cobra.Command{
 			return err
 		}
 		PrintStatus(pcd.Current, true)
+		if pcd.Current != nil && startedOnEarlierDay(pcd.Current.Start, time.Now()) {
+			fmt.Fprintln(os.Stderr, `
+Warning: this started on an earlier day. If you forgot to stop it, stop it
+at the right time using a relative time, e.g. "punchcard work stop -t -10h".`)
+		}
 		return nil
 	},
+}
+
+// startedOnEarlierDay reports whether start is on an earlier (local) day
+// than now.
+func startedOnEarlierDay(start, now time.Time) bool {
+	return startOfDay(start).Before(startOfDay(now))
 }
 
 // PrintStatus will print the currently (incomplete)
