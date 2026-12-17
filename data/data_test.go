@@ -27,25 +27,36 @@ var expectedProjects = map[string]Project{
 	},
 }
 
+// cest is the fixed UTC offset used in testYaml, so the tests don't
+// depend on the time zone of the machine running them.
+var cest = time.FixedZone("CEST", 2*60*60)
+
+// sameEntry compares entries, with times compared as instants: the same
+// instant may carry a different time.Location after parsing.
+func sameEntry(a, b WorkLogEntry) bool {
+	return a.Start.Equal(b.Start) && a.End.Equal(b.End) &&
+		a.Project == b.Project && a.Message == b.Message && a.Reference == b.Reference
+}
+
 var expectedWorkLogEntries = []WorkLogEntry{
 	WorkLogEntry{
 		Project:   "skynet",
 		Message:   "Design emergency shutdown and override procedures",
 		Reference: "task#1",
-		Start:     time.Date(1997, 8, 3, 9, 30, 0, 0, time.Local),
-		End:       time.Date(1997, 8, 3, 11, 30, 0, 0, time.Local),
+		Start:     time.Date(1997, 8, 3, 9, 30, 0, 0, cest),
+		End:       time.Date(1997, 8, 3, 11, 30, 0, 0, cest),
 	},
 	WorkLogEntry{
 		Project: "admin",
 		Message: "Write memo that we postpone it as it's too hard. What could go wrong anyway?!",
-		Start:   time.Date(1997, 8, 3, 11, 30, 0, 0, time.Local),
-		End:     time.Date(1997, 8, 3, 11, 45, 0, 0, time.Local),
+		Start:   time.Date(1997, 8, 3, 11, 30, 0, 0, cest),
+		End:     time.Date(1997, 8, 3, 11, 45, 0, 0, cest),
 	},
 	WorkLogEntry{
 		Project: "skynet",
 		Message: "Start up the whole thing. What could possibly go wrong after all?",
-		Start:   time.Date(1997, 8, 4, 8, 30, 0, 0, time.Local),
-		End:     time.Date(1997, 8, 4, 12, 0, 0, 0, time.Local),
+		Start:   time.Date(1997, 8, 4, 8, 30, 0, 0, cest),
+		End:     time.Date(1997, 8, 4, 12, 0, 0, 0, cest),
 	},
 }
 
@@ -105,7 +116,7 @@ func TestReadData(t *testing.T) {
 		t.Errorf("len(pcd.Entries) incorrect, got %v, want %v", len(pcd.Entries), len(expectedWorkLogEntries))
 	}
 	for i := 0; i < len(pcd.Entries); i++ {
-		if pcd.Entries[i] != expectedWorkLogEntries[i] {
+		if !sameEntry(pcd.Entries[i], expectedWorkLogEntries[i]) {
 			t.Errorf("pcd.Entries[%d] incorrect, got %v, want %v", i, pcd.Entries[i], expectedWorkLogEntries[i])
 		}
 	}
@@ -175,7 +186,7 @@ func TestWriteDataReadDataRoundTrip(t *testing.T) {
 	for i := 0; i < len(pcd.Entries); i++ {
 		e := pcd.Entries[i]
 		expected := expectedWorkLogEntries[i]
-		if e != expected {
+		if !sameEntry(e, expected) {
 			t.Errorf("pcd.Entries[%d] incorrect, got %v, want %v", i, e, expected)
 		}
 	}
