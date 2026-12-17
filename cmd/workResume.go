@@ -18,6 +18,7 @@ along with this program. If not, see <http://www.gnu.org/licenses/>.
 package cmd
 
 import (
+	"fmt"
 	"log"
 
 	"github.com/djlauk/punchcard/data"
@@ -46,32 +47,45 @@ var workResumeCmd = &cobra.Command{
 		if err != nil {
 			log.Fatal(err)
 		}
-		if project != "" && entryID > 0 {
-			log.Fatal("Use either --project or --id, not both.")
-		}
 		pcd := readData()
-		var entry *data.WorkLogEntry
-		if project != "" {
-			entry = pcd.GetLastEntryForProject(project)
-		} else if entryID > 0 {
-			entry = pcd.GetEntry(entryID)
-		} else {
-			entry = pcd.GetLastEntry()
-		}
-		if entry == nil {
-			log.Fatal("Could not find entry to resume")
+		entry, err := findEntryToResume(pcd, project, entryID)
+		if err != nil {
+			log.Fatal(err)
 		}
 		newEntry := *entry
 		newEntry.Start = t
 		newEntry.End = zeroTime()
 		if pcd.Current != nil && finishCurrent {
-			pcd.FinishCurrent(newEntry.Start)
+			if err := pcd.FinishCurrent(newEntry.Start); err != nil {
+				log.Fatal(err)
+			}
 		}
 		if err := pcd.SetCurrent(&newEntry); err != nil {
 			log.Fatal(err)
 		}
 		writeData(pcd)
 	},
+}
+
+// findEntryToResume returns the entry with the given id (if id >= 0),
+// the last entry of the given project (if project is not empty),
+// or the last entry overall.
+func findEntryToResume(pcd *data.PunchcardData, project string, id int) (*data.WorkLogEntry, error) {
+	if project != "" && id >= 0 {
+		return nil, fmt.Errorf("Use either --project or --id, not both.")
+	}
+	var entry *data.WorkLogEntry
+	if project != "" {
+		entry = pcd.GetLastEntryForProject(project)
+	} else if id >= 0 {
+		entry = pcd.GetEntry(id)
+	} else {
+		entry = pcd.GetLastEntry()
+	}
+	if entry == nil {
+		return nil, fmt.Errorf("Could not find entry to resume")
+	}
+	return entry, nil
 }
 
 func init() {
@@ -88,6 +102,6 @@ func init() {
 	// workResumeCmd.Flags().BoolP("toggle", "t", false, "Help message for toggle")
 	workResumeCmd.Flags().StringP("time", "t", "now", "Time when work was resumed")
 	workResumeCmd.Flags().StringP("project", "p", "", "Project to resume")
-	workResumeCmd.Flags().Int("id", 0, "ID of entry to resume")
+	workResumeCmd.Flags().Int("id", -1, "ID of entry to resume (as shown by 'report list')")
 	workResumeCmd.Flags().BoolP("finish-current", "f", false, "Finish current work and then resume")
 }
