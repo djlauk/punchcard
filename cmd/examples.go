@@ -27,6 +27,8 @@ punchcard work resume
 # go back to work on the last task of project skynet
 # just like: punchcard work start --project skynet --message 'Design app architecture'
 punchcard work resume --project skynet
+# forgot to stop yesterday? stop it at the right time, then carry on
+punchcard work stop --time 2020-03-23T18:00
 
 # report a list of recorded times
 punchcard report list --start 2020-03-01 --end 2020-03-02

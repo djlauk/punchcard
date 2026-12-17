@@ -4,6 +4,9 @@
 package cmd
 
 import (
+	"fmt"
+	"time"
+
 	"github.com/djlauk/punchcard/data"
 	"github.com/spf13/cobra"
 )
@@ -34,6 +37,22 @@ func entryFromFlags(cmd *cobra.Command) (*data.WorkLogEntry, error) {
 	return &entry, nil
 }
 
+// forgottenStopAfter is how long a running entry may get when it is
+// finished implicitly, by starting or resuming other work. Anything longer
+// is most likely a forgotten `work stop`.
+const forgottenStopAfter = 12 * time.Hour
+
+// checkForgottenStop returns an error if finishing the running entry at end
+// would make it longer than forgottenStopAfter. `work stop` doesn't check
+// this: there, the end time is given deliberately.
+func checkForgottenStop(current *data.WorkLogEntry, end time.Time) error {
+	if end.Sub(current.Start) <= forgottenStopAfter {
+		return nil
+	}
+	return fmt.Errorf("still working on %q since %s (%dh ago); forgot to stop?",
+		current.Project, current.Start.Local().Format(DateTimeFmtHHMM), int(time.Since(current.Start).Hours()))
+}
+
 // workStartCmd represents the workStart command
 var workStartCmd = &cobra.Command{
 	Use:   "start",
@@ -48,6 +67,9 @@ var workStartCmd = &cobra.Command{
 			return err
 		}
 		if pcd.Current != nil {
+			if err := checkForgottenStop(pcd.Current, entry.Start); err != nil {
+				return err
+			}
 			if err := pcd.FinishCurrent(entry.Start); err != nil {
 				return err
 			}

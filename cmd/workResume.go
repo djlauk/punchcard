@@ -47,6 +47,9 @@ var workResumeCmd = &cobra.Command{
 		newEntry.Start = t
 		newEntry.End = zeroTime()
 		if pcd.Current != nil && finishCurrent {
+			if err := checkForgottenStop(pcd.Current, newEntry.Start); err != nil {
+				return err
+			}
 			if err := pcd.FinishCurrent(newEntry.Start); err != nil {
 				return err
 			}
