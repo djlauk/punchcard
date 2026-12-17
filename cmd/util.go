@@ -127,6 +127,13 @@ func parseTime(s string) (time.Time, error) {
 	return result, nil
 }
 
+// relativeDay returns the start of the day that is days calendar days
+// away from now. Adding multiples of 24 hours instead would go wrong near
+// midnight on days with a daylight saving time change (23 or 25 hours).
+func relativeDay(now time.Time, days int) time.Time {
+	return startOfDay(now).AddDate(0, 0, days)
+}
+
 func parseDate(s string) (time.Time, error) {
 	if s == "now" {
 		return time.Now().Local(), nil
@@ -135,10 +142,10 @@ func parseDate(s string) (time.Time, error) {
 		return startOfDay(time.Now().Local()), nil
 	}
 	if s == "tomorrow" {
-		return startOfDay(time.Now().Local().Add(24 * time.Hour)), nil
+		return relativeDay(time.Now(), 1), nil
 	}
 	if s == "yesterday" {
-		return startOfDay(time.Now().Local().Add(-24 * time.Hour)), nil
+		return relativeDay(time.Now(), -1), nil
 	}
 	t, err := time.ParseInLocation(DateFormat, s, time.Local)
 	if err != nil {

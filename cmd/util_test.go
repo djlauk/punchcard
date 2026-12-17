@@ -199,7 +199,7 @@ func TestParseDateUnderstandsToday(t *testing.T) {
 
 func TestParseDateUnderstandsTomorrow(t *testing.T) {
 	val := mustParseDate(t, "tomorrow")
-	expected := startOfToday.Add(24 * time.Hour)
+	expected := startOfToday.AddDate(0, 0, 1)
 	if val.Sub(expected) > 0 {
 		t.Errorf("Time math incorrect: val > expected")
 	}
@@ -210,7 +210,7 @@ func TestParseDateUnderstandsTomorrow(t *testing.T) {
 
 func TestParseDateUnderstandsYesterday(t *testing.T) {
 	val := mustParseDate(t, "yesterday")
-	expected := startOfToday.Add(-24 * time.Hour)
+	expected := startOfToday.AddDate(0, 0, -1)
 	if val.Sub(expected) > 0 {
 		t.Errorf("Time math incorrect: val > expected")
 	}
