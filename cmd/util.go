@@ -2,7 +2,6 @@ package cmd
 
 import (
 	"fmt"
-	"log"
 	"os"
 	"path/filepath"
 	"strings"
@@ -46,38 +45,48 @@ func csvRow(fields ...string) string {
 	return strings.Join(quoted, ";")
 }
 
-func readData() *data.PunchcardData {
-	dataFile, err := expandHome(viper.GetString("storage.data"))
+func dataFilePath() (string, error) {
+	path := viper.GetString("storage.data")
+	if path == "" {
+		return "", fmt.Errorf("no data file configured: set storage.data in the config file")
+	}
+	return expandHome(path)
+}
+
+// readData reads the data file. A data file that does not exist yet is not
+// an error; empty data is returned instead.
+func readData() (*data.PunchcardData, error) {
+	dataFile, err := dataFilePath()
 	if err != nil {
-		log.Fatal(err)
+		return nil, err
 	}
 	if verbose {
 		fmt.Printf("Reading data from %s\n", dataFile)
 	}
 	pcd, err := data.ReadData(dataFile)
 	if err != nil {
-		if os.IsNotExist(err) {
-			if verbose {
-				fmt.Println("Data file does not exist yet")
-			}
-		} else {
-			log.Fatal(err)
+		if !os.IsNotExist(err) {
+			return nil, fmt.Errorf("reading data file %s: %w", dataFile, err)
+		}
+		if verbose {
+			fmt.Println("Data file does not exist yet")
 		}
 	}
-	return pcd
+	return pcd, nil
 }
 
-func writeData(pcd *data.PunchcardData) {
-	dataFile, err := expandHome(viper.GetString("storage.data"))
+func writeData(pcd *data.PunchcardData) error {
+	dataFile, err := dataFilePath()
 	if err != nil {
-		log.Fatal(err)
+		return err
 	}
 	if verbose {
 		fmt.Printf("Writing data to %s\n", dataFile)
 	}
 	if err = data.WriteData(dataFile, pcd); err != nil {
-		log.Fatal(err)
+		return fmt.Errorf("writing data file %s: %w", dataFile, err)
 	}
+	return nil
 }
 
 func startOfDay(t time.Time) time.Time {
@@ -85,65 +94,55 @@ func startOfDay(t time.Time) time.Time {
 	return time.Date(y, m, d, 0, 0, 0, 0, time.Local)
 }
 
-func parseTime(s string) time.Time {
+func parseTime(s string) (time.Time, error) {
 	// If 'roundTimestampsTo' is not set in the configuration,
 	// roundTo will be 0 and the rounding will not have any effect.
 	// so, no harm done.
 	roundTo := viper.GetDuration("roundTimestampsTo")
 	if s == "now" {
-		return time.Now().Local().Round(roundTo)
+		return time.Now().Local().Round(roundTo), nil
 	}
 	// maybe it's a duration (for a relative time stamp)
 	d, err := time.ParseDuration(s)
 	if err == nil {
-		return time.Now().Local().Add(d).Round(roundTo)
+		return time.Now().Local().Add(d).Round(roundTo), nil
 	}
 	// not a duration, try absolute time, then
+	invalid := fmt.Errorf("invalid time %q: use \"now\", HH:MM, HH:MM:SS or a relative time like -15m", s)
 	if len(s) == len(TimeFmtHHMM) {
 		s += ":00"
 	}
 	if len(s) != len(TimeFormat) {
-		log.Fatalf("Time format not supported: %s", s)
+		return time.Time{}, invalid
 	}
 	t, err := time.ParseInLocation(TimeFormat, s, time.Local)
 	if err != nil {
-		log.Fatal(err)
+		return time.Time{}, invalid
 	}
 	hour, minute, second := t.Clock()
 	year, month, day := time.Now().Date()
 	result := time.Date(year, month, day, hour, minute, second, 0, time.Local)
-	return result
+	return result, nil
 }
 
-func parseDate(s string) time.Time {
+func parseDate(s string) (time.Time, error) {
 	if s == "now" {
-		return time.Now().Local()
+		return time.Now().Local(), nil
 	}
 	if s == "today" {
-		return startOfDay(time.Now().Local())
+		return startOfDay(time.Now().Local()), nil
 	}
 	if s == "tomorrow" {
-		return startOfDay(time.Now().Local().Add(24 * time.Hour))
+		return startOfDay(time.Now().Local().Add(24 * time.Hour)), nil
 	}
 	if s == "yesterday" {
-		return startOfDay(time.Now().Local().Add(-24 * time.Hour))
+		return startOfDay(time.Now().Local().Add(-24 * time.Hour)), nil
 	}
 	t, err := time.ParseInLocation(DateFormat, s, time.Local)
 	if err != nil {
-		log.Fatal(err)
+		return time.Time{}, fmt.Errorf("invalid date %q: use YYYY-MM-DD, \"today\", \"yesterday\", \"tomorrow\" or \"now\"", s)
 	}
-	return t
-}
-
-func parseDateTime(s string) time.Time {
-	if s == "now" {
-		return time.Now().Local()
-	}
-	t, err := time.Parse(DateTimeFormat, s)
-	if err != nil {
-		log.Fatal(err)
-	}
-	return t
+	return t, nil
 }
 
 func formatDate(t *time.Time) string {

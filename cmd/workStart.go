@@ -18,8 +18,6 @@ along with this program. If not, see <http://www.gnu.org/licenses/>.
 package cmd
 
 import (
-	"log"
-
 	"github.com/djlauk/punchcard/data"
 	"github.com/spf13/cobra"
 )
@@ -28,42 +26,50 @@ var project string
 var message string
 var reference string
 
-func entryFromFlags(cmd *cobra.Command) *data.WorkLogEntry {
+func entryFromFlags(cmd *cobra.Command) (*data.WorkLogEntry, error) {
 	entry := data.WorkLogEntry{}
 	var err error
 	if entry.Reference, err = cmd.Flags().GetString("reference"); err != nil {
-		log.Fatal(err)
+		return nil, err
 	}
 	if entry.Message, err = cmd.Flags().GetString("message"); err != nil {
-		log.Fatal(err)
+		return nil, err
 	}
 	if entry.Project, err = cmd.Flags().GetString("project"); err != nil {
-		log.Fatal(err)
+		return nil, err
 	}
 	str, err := cmd.Flags().GetString("time")
 	if err != nil {
-		log.Fatal(err)
+		return nil, err
 	}
-	entry.Start = parseTime(str)
-	return &entry
+	if entry.Start, err = parseTime(str); err != nil {
+		return nil, err
+	}
+	return &entry, nil
 }
 
 // workStartCmd represents the workStart command
 var workStartCmd = &cobra.Command{
 	Use:   "start",
 	Short: "Start recording work on a project",
-	Run: func(cmd *cobra.Command, args []string) {
-		entry := entryFromFlags(cmd)
-		pcd := readData()
+	RunE: func(cmd *cobra.Command, args []string) error {
+		entry, err := entryFromFlags(cmd)
+		if err != nil {
+			return err
+		}
+		pcd, err := readData()
+		if err != nil {
+			return err
+		}
 		if pcd.Current != nil {
 			if err := pcd.FinishCurrent(entry.Start); err != nil {
-				log.Fatal(err)
+				return err
 			}
 		}
 		if err := pcd.SetCurrent(entry); err != nil {
-			log.Fatal(err)
+			return err
 		}
-		writeData(pcd)
+		return writeData(pcd)
 	},
 }
 

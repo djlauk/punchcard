@@ -18,8 +18,6 @@ along with this program. If not, see <http://www.gnu.org/licenses/>.
 package cmd
 
 import (
-	"log"
-
 	"github.com/spf13/cobra"
 )
 
@@ -27,20 +25,23 @@ import (
 var projectRenameCmd = &cobra.Command{
 	Use:   "rename",
 	Short: "Rename a project",
-	Run: func(cmd *cobra.Command, args []string) {
+	RunE: func(cmd *cobra.Command, args []string) error {
 		project, err := cmd.Flags().GetString("project")
 		if err != nil {
-			log.Fatal(err)
+			return err
 		}
 		newName, err := cmd.Flags().GetString("new-name")
 		if err != nil {
-			log.Fatal(err)
+			return err
 		}
-		pcd := readData()
+		pcd, err := readData()
+		if err != nil {
+			return err
+		}
 		if err := pcd.RenameProject(project, newName); err != nil {
-			log.Fatal(err)
+			return err
 		}
-		writeData(pcd)
+		return writeData(pcd)
 	},
 }
 

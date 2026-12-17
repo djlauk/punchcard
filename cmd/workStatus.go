@@ -30,9 +30,13 @@ var workStatusCmd = &cobra.Command{
 	Use:   "status",
 	Short: "Display what you are working on right now",
 	Long:  `Displays what project you are working on, and what note you left.`,
-	Run: func(cmd *cobra.Command, args []string) {
-		pcd := readData()
+	RunE: func(cmd *cobra.Command, args []string) error {
+		pcd, err := readData()
+		if err != nil {
+			return err
+		}
 		PrintStatus(pcd.Current, true)
+		return nil
 	},
 }
 

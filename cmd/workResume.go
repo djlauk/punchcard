@@ -19,7 +19,6 @@ package cmd
 
 import (
 	"fmt"
-	"log"
 
 	"github.com/djlauk/punchcard/data"
 	"github.com/spf13/cobra"
@@ -29,41 +28,47 @@ import (
 var workResumeCmd = &cobra.Command{
 	Use:   "resume",
 	Short: "Pick up where you stopped",
-	Run: func(cmd *cobra.Command, args []string) {
+	RunE: func(cmd *cobra.Command, args []string) error {
 		str, err := cmd.Flags().GetString("time")
 		if err != nil {
-			log.Fatal(err)
+			return err
 		}
-		t := parseTime(str)
+		t, err := parseTime(str)
+		if err != nil {
+			return err
+		}
 		project, err := cmd.Flags().GetString("project")
 		if err != nil {
-			log.Fatal(err)
+			return err
 		}
 		entryID, err := cmd.Flags().GetInt("id")
 		if err != nil {
-			log.Fatal(err)
+			return err
 		}
 		finishCurrent, err := cmd.Flags().GetBool("finish-current")
 		if err != nil {
-			log.Fatal(err)
+			return err
 		}
-		pcd := readData()
+		pcd, err := readData()
+		if err != nil {
+			return err
+		}
 		entry, err := findEntryToResume(pcd, project, entryID)
 		if err != nil {
-			log.Fatal(err)
+			return err
 		}
 		newEntry := *entry
 		newEntry.Start = t
 		newEntry.End = zeroTime()
 		if pcd.Current != nil && finishCurrent {
 			if err := pcd.FinishCurrent(newEntry.Start); err != nil {
-				log.Fatal(err)
+				return err
 			}
 		}
 		if err := pcd.SetCurrent(&newEntry); err != nil {
-			log.Fatal(err)
+			return err
 		}
-		writeData(pcd)
+		return writeData(pcd)
 	},
 }
 
@@ -72,7 +77,7 @@ var workResumeCmd = &cobra.Command{
 // or the last entry overall.
 func findEntryToResume(pcd *data.PunchcardData, project string, id int) (*data.WorkLogEntry, error) {
 	if project != "" && id >= 0 {
-		return nil, fmt.Errorf("Use either --project or --id, not both.")
+		return nil, fmt.Errorf("use either --project or --id, not both")
 	}
 	var entry *data.WorkLogEntry
 	if project != "" {
@@ -83,7 +88,7 @@ func findEntryToResume(pcd *data.PunchcardData, project string, id int) (*data.W
 		entry = pcd.GetLastEntry()
 	}
 	if entry == nil {
-		return nil, fmt.Errorf("Could not find entry to resume")
+		return nil, fmt.Errorf("could not find entry to resume")
 	}
 	return entry, nil
 }

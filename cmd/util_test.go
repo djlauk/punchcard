@@ -22,6 +22,8 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
+
+	"github.com/spf13/viper"
 )
 
 var startOfToday = startOfDay(time.Now())
@@ -35,7 +37,7 @@ func TestStartOfDay(t *testing.T) {
 }
 
 func TestParseTimeUnderstandsNow(t *testing.T) {
-	val := parseTime("now")
+	val := mustParseTime(t, "now")
 	expected := time.Now()
 	if val.Sub(expected) > 0 {
 		t.Errorf("Time math incorrect: val > expected")
@@ -46,7 +48,7 @@ func TestParseTimeUnderstandsNow(t *testing.T) {
 }
 
 func TestParseTimeHHMM(t *testing.T) {
-	val := parseTime("08:09")
+	val := mustParseTime(t, "08:09")
 	expected := startOfToday.Add(8 * time.Hour).Add(9 * time.Minute)
 	if !val.Equal(expected) {
 		t.Errorf("val incorrect, expected %v, got %v", expected, val)
@@ -54,7 +56,7 @@ func TestParseTimeHHMM(t *testing.T) {
 }
 
 func TestParseTimeHHMMSS(t *testing.T) {
-	val := parseTime("08:09:10")
+	val := mustParseTime(t, "08:09:10")
 	expected := startOfToday.Add(8 * time.Hour).Add(9 * time.Minute).Add(10 * time.Second)
 	if !val.Equal(expected) {
 		t.Errorf("val incorrect, expected %v, got %v", expected, val)
@@ -62,7 +64,7 @@ func TestParseTimeHHMMSS(t *testing.T) {
 }
 
 func TestParseTimeRelativePlus5Seconds(t *testing.T) {
-	val := parseTime("+5s")
+	val := mustParseTime(t, "+5s")
 	expected := time.Now().Local().Add(5 * time.Second)
 	if val.Sub(expected) > 0 {
 		t.Errorf("Time math incorrect: val > expected")
@@ -73,7 +75,7 @@ func TestParseTimeRelativePlus5Seconds(t *testing.T) {
 }
 
 func TestParseTimeRelativeMinus5Seconds(t *testing.T) {
-	val := parseTime("-5s")
+	val := mustParseTime(t, "-5s")
 	expected := time.Now().Local().Add(-5 * time.Second)
 	if val.Sub(expected) > 0 {
 		t.Errorf("Time math incorrect: val > expected")
@@ -84,7 +86,7 @@ func TestParseTimeRelativeMinus5Seconds(t *testing.T) {
 }
 
 func TestParseTimeRelativePlus5Minutes(t *testing.T) {
-	val := parseTime("+5m")
+	val := mustParseTime(t, "+5m")
 	expected := time.Now().Local().Add(5 * time.Minute)
 	if val.Sub(expected) > 0 {
 		t.Errorf("Time math incorrect: val > expected")
@@ -95,7 +97,7 @@ func TestParseTimeRelativePlus5Minutes(t *testing.T) {
 }
 
 func TestParseTimeRelativeMinus5Minutes(t *testing.T) {
-	val := parseTime("-5m")
+	val := mustParseTime(t, "-5m")
 	expected := time.Now().Local().Add(-5 * time.Minute)
 	if val.Sub(expected) > 0 {
 		t.Errorf("Time math incorrect: val > expected")
@@ -106,7 +108,7 @@ func TestParseTimeRelativeMinus5Minutes(t *testing.T) {
 }
 
 func TestParseTimeRelativePlus5Hours(t *testing.T) {
-	val := parseTime("+5h")
+	val := mustParseTime(t, "+5h")
 	expected := time.Now().Local().Add(5 * time.Hour)
 	if val.Sub(expected) > 0 {
 		t.Errorf("Time math incorrect: val > expected")
@@ -117,7 +119,7 @@ func TestParseTimeRelativePlus5Hours(t *testing.T) {
 }
 
 func TestParseTimeRelativeMinus5Hours(t *testing.T) {
-	val := parseTime("-5h")
+	val := mustParseTime(t, "-5h")
 	expected := time.Now().Local().Add(-5 * time.Hour)
 	if val.Sub(expected) > 0 {
 		t.Errorf("Time math incorrect: val > expected")
@@ -128,7 +130,7 @@ func TestParseTimeRelativeMinus5Hours(t *testing.T) {
 }
 
 func TestParseTimeRelativePlusComplex(t *testing.T) {
-	val := parseTime("+1h2m3s")
+	val := mustParseTime(t, "+1h2m3s")
 	expected := time.Now().Local().Add(1 * time.Hour).Add(2 * time.Minute).Add(3 * time.Second)
 	if val.Sub(expected) > 0 {
 		t.Errorf("Time math incorrect: val > expected")
@@ -139,7 +141,7 @@ func TestParseTimeRelativePlusComplex(t *testing.T) {
 }
 
 func TestParseTimeRelativeMinusComplex(t *testing.T) {
-	val := parseTime("-1h2m3s")
+	val := mustParseTime(t, "-1h2m3s")
 	expected := time.Now().Local().Add(-1 * time.Hour).Add(-2 * time.Minute).Add(-3 * time.Second)
 	if val.Sub(expected) > 0 {
 		t.Errorf("Time math incorrect: val > expected")
@@ -150,7 +152,7 @@ func TestParseTimeRelativeMinusComplex(t *testing.T) {
 }
 
 func TestParseDate(t *testing.T) {
-	val := parseDate("2020-04-07")
+	val := mustParseDate(t, "2020-04-07")
 	expected := time.Date(2020, time.April, 7, 0, 0, 0, 0, time.Local)
 	if val.Sub(expected) > 0 {
 		t.Errorf("Time math incorrect: val > expected: %v > %v", val, expected)
@@ -161,7 +163,7 @@ func TestParseDate(t *testing.T) {
 }
 
 func TestParseDateUnderstandsNow(t *testing.T) {
-	val := parseDate("now")
+	val := mustParseDate(t, "now")
 	expected := time.Now()
 	if val.Sub(expected) > 0 {
 		t.Errorf("Time math incorrect: val > expected")
@@ -172,7 +174,7 @@ func TestParseDateUnderstandsNow(t *testing.T) {
 }
 
 func TestParseDateUnderstandsToday(t *testing.T) {
-	val := parseDate("today")
+	val := mustParseDate(t, "today")
 	expected := startOfToday
 	if val.Sub(expected) > 0 {
 		t.Errorf("Time math incorrect: val > expected")
@@ -183,7 +185,7 @@ func TestParseDateUnderstandsToday(t *testing.T) {
 }
 
 func TestParseDateUnderstandsTomorrow(t *testing.T) {
-	val := parseDate("tomorrow")
+	val := mustParseDate(t, "tomorrow")
 	expected := startOfToday.Add(24 * time.Hour)
 	if val.Sub(expected) > 0 {
 		t.Errorf("Time math incorrect: val > expected")
@@ -194,7 +196,7 @@ func TestParseDateUnderstandsTomorrow(t *testing.T) {
 }
 
 func TestParseDateUnderstandsYesterday(t *testing.T) {
-	val := parseDate("yesterday")
+	val := mustParseDate(t, "yesterday")
 	expected := startOfToday.Add(-24 * time.Hour)
 	if val.Sub(expected) > 0 {
 		t.Errorf("Time math incorrect: val > expected")
@@ -242,5 +244,47 @@ func TestCsvRow(t *testing.T) {
 		if val != c.expected {
 			t.Errorf("csvRow(%q) incorrect, expected %v, got %v", c.fields, c.expected, val)
 		}
+	}
+}
+
+func mustParseTime(t *testing.T, s string) time.Time {
+	t.Helper()
+	val, err := parseTime(s)
+	if err != nil {
+		t.Fatalf("parseTime(%q) failed: %v", s, err)
+	}
+	return val
+}
+
+func mustParseDate(t *testing.T, s string) time.Time {
+	t.Helper()
+	val, err := parseDate(s)
+	if err != nil {
+		t.Fatalf("parseDate(%q) failed: %v", s, err)
+	}
+	return val
+}
+
+func TestParseTimeRejectsInvalidInput(t *testing.T) {
+	for _, s := range []string{"", "8", "8:00", "25:00", "08:61", "08:00:00:00", "noon", "-15x"} {
+		if _, err := parseTime(s); err == nil {
+			t.Errorf("parseTime(%q): expected error", s)
+		}
+	}
+}
+
+func TestParseDateRejectsInvalidInput(t *testing.T) {
+	for _, s := range []string{"", "2020-13-01", "2020-02-30", "07.04.2020", "someday"} {
+		if _, err := parseDate(s); err == nil {
+			t.Errorf("parseDate(%q): expected error", s)
+		}
+	}
+}
+
+func TestDataFilePathRequiresConfig(t *testing.T) {
+	viper.Set("storage.data", "")
+	defer viper.Set("storage.data", nil)
+	if _, err := dataFilePath(); err == nil {
+		t.Error("expected error when storage.data is not configured")
 	}
 }

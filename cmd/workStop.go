@@ -18,8 +18,6 @@ along with this program. If not, see <http://www.gnu.org/licenses/>.
 package cmd
 
 import (
-	"log"
-
 	"github.com/spf13/cobra"
 )
 
@@ -28,17 +26,23 @@ var workStopCmd = &cobra.Command{
 	Use:   "stop",
 	Short: "Finish working",
 	Long:  `Finish what you're currently working at. Commits the temporary entry to the log of work entries.`,
-	Run: func(cmd *cobra.Command, args []string) {
+	RunE: func(cmd *cobra.Command, args []string) error {
 		str, err := cmd.Flags().GetString("time")
 		if err != nil {
-			log.Fatal(err)
+			return err
 		}
-		t := parseTime(str)
-		pcd := readData()
+		t, err := parseTime(str)
+		if err != nil {
+			return err
+		}
+		pcd, err := readData()
+		if err != nil {
+			return err
+		}
 		if err := pcd.FinishCurrent(t); err != nil {
-			log.Fatal(err)
+			return err
 		}
-		writeData(pcd)
+		return writeData(pcd)
 	},
 }
 

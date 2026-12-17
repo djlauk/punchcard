@@ -19,7 +19,6 @@ package cmd
 
 import (
 	"fmt"
-	"log"
 	"sort"
 
 	"github.com/spf13/cobra"
@@ -29,12 +28,15 @@ import (
 var projectListCmd = &cobra.Command{
 	Use:   "list",
 	Short: "List projects",
-	Run: func(cmd *cobra.Command, args []string) {
+	RunE: func(cmd *cobra.Command, args []string) error {
 		withClosed, err := cmd.Flags().GetBool("with-closed")
 		if err != nil {
-			log.Fatal(err)
+			return err
 		}
-		pcd := readData()
+		pcd, err := readData()
+		if err != nil {
+			return err
+		}
 		keys := make([]string, 0, len(pcd.Projects))
 		for k := range pcd.Projects {
 			keys = append(keys, k)
@@ -51,6 +53,7 @@ var projectListCmd = &cobra.Command{
 			}
 			fmt.Println(csvRow(p.Name, p.Description, p.Reference, fmt.Sprint(p.Closed)))
 		}
+		return nil
 	},
 }
 

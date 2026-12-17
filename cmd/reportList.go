@@ -19,7 +19,6 @@ package cmd
 
 import (
 	"fmt"
-	"log"
 
 	"github.com/djlauk/punchcard/data"
 	"github.com/spf13/cobra"
@@ -29,25 +28,37 @@ import (
 var reportListCmd = &cobra.Command{
 	Use:   "list",
 	Short: "List entries from the work log",
-	Run: func(cmd *cobra.Command, args []string) {
+	RunE: func(cmd *cobra.Command, args []string) error {
 		strStart, err := cmd.Flags().GetString("start")
 		if err != nil {
-			log.Fatal(err)
+			return err
 		}
 		strEnd, err := cmd.Flags().GetString("end")
 		if err != nil {
-			log.Fatal(err)
+			return err
 		}
 		showAll, err := cmd.Flags().GetBool("all")
 		if err != nil {
-			log.Fatal(err)
+			return err
 		}
 		last, err := cmd.Flags().GetInt("last")
 		if err != nil {
-			log.Fatal(err)
+			return err
 		}
 
-		pcd := readData()
+		start, err := parseDate(strStart)
+		if err != nil {
+			return err
+		}
+		end, err := parseDate(strEnd)
+		if err != nil {
+			return err
+		}
+
+		pcd, err := readData()
+		if err != nil {
+			return err
+		}
 		printEntryHeader()
 		if showAll {
 			last = len(pcd.Entries)
@@ -62,8 +73,6 @@ var reportListCmd = &cobra.Command{
 				printEntry(idx, &entry)
 			}
 		} else {
-			start := parseDate(strStart)
-			end := parseDate(strEnd)
 			for idx, entry := range pcd.Entries {
 				if entry.Start.Before(start) || entry.Start.Equal(end) || entry.Start.After(end) {
 					continue
@@ -71,6 +80,7 @@ var reportListCmd = &cobra.Command{
 				printEntry(idx, &entry)
 			}
 		}
+		return nil
 	},
 }
 

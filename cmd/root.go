@@ -38,16 +38,20 @@ var rootCmd = &cobra.Command{
 	Long: `Punchcard is a CLI tool for tracking time. You can use it for tracking
 billable hours or just out of curiosity, where your time goes.`,
 	Version: VERSION,
-	// Uncomment the following line if your bare application
-	// has an action associated with it:
-	//	Run: func(cmd *cobra.Command, args []string) { },
+	// Errors are printed once, by Execute.
+	SilenceErrors: true,
+	PersistentPreRun: func(cmd *cobra.Command, args []string) {
+		// Flags have been parsed and validated at this point. Errors from
+		// here on are not usage errors, so don't print the usage for them.
+		cmd.SilenceUsage = true
+	},
 }
 
 // Execute adds all child commands to the root command and sets flags appropriately.
 // This is called by main.main(). It only needs to happen once to the rootCmd.
 func Execute() {
 	if err := rootCmd.Execute(); err != nil {
-		fmt.Println(err)
+		fmt.Fprintln(os.Stderr, "Error:", err)
 		os.Exit(1)
 	}
 }

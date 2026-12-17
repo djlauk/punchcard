@@ -60,7 +60,7 @@ type PunchcardData struct {
 // AddProject adds a Project to the data
 func (pcd *PunchcardData) AddProject(p *Project) error {
 	if _, ok := pcd.Projects[p.Name]; ok {
-		return fmt.Errorf("Project name already in use: %s", p.Name)
+		return fmt.Errorf("project name already in use: %s", p.Name)
 	}
 	pcd.Projects[p.Name] = *p
 	return nil
@@ -73,10 +73,10 @@ func (pcd *PunchcardData) RenameProject(oldName string, newName string) error {
 	}
 	project, ok := pcd.Projects[oldName]
 	if !ok {
-		return fmt.Errorf("Project name not found: %s", oldName)
+		return fmt.Errorf("project name not found: %s", oldName)
 	}
 	if _, ok := pcd.Projects[newName]; ok {
-		return fmt.Errorf("Project name already in use: %s", newName)
+		return fmt.Errorf("project name already in use: %s", newName)
 	}
 	for i := range pcd.Entries {
 		e := &pcd.Entries[i]
@@ -106,7 +106,7 @@ func (pcd *PunchcardData) SetCurrent(entry *WorkLogEntry) error {
 		return err
 	}
 	if pcd.Current != nil {
-		return fmt.Errorf("Already working on something")
+		return fmt.Errorf("already working on something")
 	}
 	pcd.Current = entry
 	return nil
@@ -115,7 +115,7 @@ func (pcd *PunchcardData) SetCurrent(entry *WorkLogEntry) error {
 // FinishCurrent finishes the Current and adds it to Entries
 func (pcd *PunchcardData) FinishCurrent(t time.Time) error {
 	if pcd.Current == nil {
-		return fmt.Errorf("Not working on anything")
+		return fmt.Errorf("not working on anything")
 	}
 	pcd.Current.End = t
 	if err := pcd.AddEntry(pcd.Current); err != nil {
@@ -221,20 +221,20 @@ func WriteData(path string, pcd *PunchcardData) error {
 func CheckEntry(w *WorkLogEntry, projects ProjectMap) error {
 	p, ok := projects[w.Project]
 	if !ok {
-		return fmt.Errorf("Project not found: %s", w.Project)
+		return fmt.Errorf("project not found: %s", w.Project)
 	}
 	if p.Closed {
-		return fmt.Errorf("Project is closed: %s", w.Project)
+		return fmt.Errorf("project is closed: %s", w.Project)
 	}
 	if w.Message == "" {
-		return fmt.Errorf("Message must not be empty")
+		return fmt.Errorf("message must not be empty")
 	}
 	if !w.End.IsZero() {
 		if w.Start.Equal(w.End) {
-			return fmt.Errorf("Start and End are the same (may be a rounding issue)")
+			return fmt.Errorf("start and end are the same (may be a rounding issue)")
 		}
 		if !w.Start.Before(w.End) {
-			return fmt.Errorf("Start must be before End (or End is Zero)")
+			return fmt.Errorf("start must be before end (or end is zero)")
 		}
 	}
 	return nil

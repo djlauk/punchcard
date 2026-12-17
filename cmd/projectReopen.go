@@ -18,7 +18,7 @@ along with this program. If not, see <http://www.gnu.org/licenses/>.
 package cmd
 
 import (
-	"log"
+	"fmt"
 
 	"github.com/spf13/cobra"
 )
@@ -29,19 +29,22 @@ var projectReopenCmd = &cobra.Command{
 	Short: "Reopen a project to allow recording of time",
 	Long: `You can reopen a closed project in order to allow recording
 of further work logs.`,
-	Run: func(cmd *cobra.Command, args []string) {
-		pcd := readData()
+	RunE: func(cmd *cobra.Command, args []string) error {
+		pcd, err := readData()
+		if err != nil {
+			return err
+		}
 		name, err := cmd.Flags().GetString("name")
 		if err != nil {
-			log.Fatal(err)
+			return err
 		}
 		p, ok := pcd.Projects[name]
 		if !ok {
-			log.Fatalf("Project not found: %s", name)
+			return fmt.Errorf("project not found: %s", name)
 		}
 		p.Closed = false
 		pcd.Projects[name] = p
-		writeData(pcd)
+		return writeData(pcd)
 	},
 }
 

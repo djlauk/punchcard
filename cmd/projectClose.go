@@ -18,7 +18,7 @@ along with this program. If not, see <http://www.gnu.org/licenses/>.
 package cmd
 
 import (
-	"log"
+	"fmt"
 
 	"github.com/spf13/cobra"
 )
@@ -29,22 +29,25 @@ var projectCloseCmd = &cobra.Command{
 	Short: "Close a project to stop accidental recording of time",
 	Long: `You can close a project in order to prevent accidental
 recording of further work logs.`,
-	Run: func(cmd *cobra.Command, args []string) {
-		pcd := readData()
+	RunE: func(cmd *cobra.Command, args []string) error {
+		pcd, err := readData()
+		if err != nil {
+			return err
+		}
 		name, err := cmd.Flags().GetString("name")
 		if err != nil {
-			log.Fatal(err)
+			return err
 		}
 		p, ok := pcd.Projects[name]
 		if !ok {
-			log.Fatalf("Project not found: %s", name)
+			return fmt.Errorf("project not found: %s", name)
 		}
 		if pcd.Current != nil && pcd.Current.Project == name {
-			log.Fatalf("Cannot close project; it's currently being worked on")
+			return fmt.Errorf("cannot close project; it's currently being worked on")
 		}
 		p.Closed = true
 		pcd.Projects[name] = p
-		writeData(pcd)
+		return writeData(pcd)
 	},
 }
 

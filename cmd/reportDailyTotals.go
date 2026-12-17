@@ -19,7 +19,6 @@ package cmd
 
 import (
 	"fmt"
-	"log"
 	"sort"
 	"time"
 
@@ -35,20 +34,29 @@ type dailyTotalEntry struct {
 var reportDailyTotalsCmd = &cobra.Command{
 	Use:   "daily-totals",
 	Short: "Print daily totals for a sequence of days and a grand total of all days together",
-	Run: func(cmd *cobra.Command, args []string) {
+	RunE: func(cmd *cobra.Command, args []string) error {
 		strStart, err := cmd.Flags().GetString("start")
 		if err != nil {
-			log.Fatal(err)
+			return err
 		}
 		strEnd, err := cmd.Flags().GetString("end")
 		if err != nil {
-			log.Fatal(err)
+			return err
 		}
 
-		pcd := readData()
+		pcd, err := readData()
+		if err != nil {
+			return err
+		}
 		if strStart != "" && strEnd != "" {
-			start := parseDate(strStart)
-			end := parseDate(strEnd)
+			start, err := parseDate(strStart)
+			if err != nil {
+				return err
+			}
+			end, err := parseDate(strEnd)
+			if err != nil {
+				return err
+			}
 			reportEntries := make(map[string]dailyTotalEntry, 0)
 
 			for _, entry := range pcd.Entries {
@@ -71,6 +79,7 @@ var reportDailyTotalsCmd = &cobra.Command{
 			}
 			printDailyTotals(&start, &end, reportEntries)
 		}
+		return nil
 	},
 }
 

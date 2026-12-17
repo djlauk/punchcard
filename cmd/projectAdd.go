@@ -18,24 +18,22 @@ along with this program. If not, see <http://www.gnu.org/licenses/>.
 package cmd
 
 import (
-	"log"
-
 	"github.com/djlauk/punchcard/data"
 	"github.com/spf13/cobra"
 )
 
-func projectFromFlags(cmd *cobra.Command) *data.Project {
+func projectFromFlags(cmd *cobra.Command) (*data.Project, error) {
 	ref, err := cmd.Flags().GetString("reference")
 	if err != nil {
-		log.Fatal(err)
+		return nil, err
 	}
 	desc, err := cmd.Flags().GetString("description")
 	if err != nil {
-		log.Fatal(err)
+		return nil, err
 	}
 	name, err := cmd.Flags().GetString("name")
 	if err != nil {
-		log.Fatal(err)
+		return nil, err
 	}
 	p := data.Project{
 		Name:        name,
@@ -43,20 +41,26 @@ func projectFromFlags(cmd *cobra.Command) *data.Project {
 		Reference:   ref,
 		Closed:      false,
 	}
-	return &p
+	return &p, nil
 }
 
 // projectAddCmd represents the projectAdd command
 var projectAddCmd = &cobra.Command{
 	Use:   "add",
 	Short: "Add another project",
-	Run: func(cmd *cobra.Command, args []string) {
-		p := projectFromFlags(cmd)
-		pcd := readData()
-		if err := pcd.AddProject(p); err != nil {
-			log.Fatal(err)
+	RunE: func(cmd *cobra.Command, args []string) error {
+		p, err := projectFromFlags(cmd)
+		if err != nil {
+			return err
 		}
-		writeData(pcd)
+		pcd, err := readData()
+		if err != nil {
+			return err
+		}
+		if err := pcd.AddProject(p); err != nil {
+			return err
+		}
+		return writeData(pcd)
 	},
 }
 
