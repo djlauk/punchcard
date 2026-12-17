@@ -147,16 +147,16 @@ func parseDate(s string) (time.Time, error) {
 	return t, nil
 }
 
-// roundingStep returns the duration configured in roundTimestampsTo,
+// roundingStep returns the duration configured in report.roundTo,
 // or 0 if rounding is not configured.
 func roundingStep() (time.Duration, error) {
-	s := viper.GetString("roundTimestampsTo")
+	s := viper.GetString("report.roundTo")
 	if s == "" {
 		return 0, nil
 	}
 	step, err := time.ParseDuration(s)
 	if err != nil || step < 0 {
-		return 0, fmt.Errorf("invalid roundTimestampsTo %q in config: use a duration like 15m", s)
+		return 0, fmt.Errorf("invalid report.roundTo %q in config: use a duration like 15m", s)
 	}
 	return step, nil
 }

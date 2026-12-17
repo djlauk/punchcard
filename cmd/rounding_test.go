@@ -55,10 +55,10 @@ func TestRoundEntriesWithoutStep(t *testing.T) {
 }
 
 func TestRoundingStep(t *testing.T) {
-	defer viper.Set("roundTimestampsTo", nil)
+	defer viper.Set("report.roundTo", nil)
 	valid := map[string]time.Duration{"": 0, "15m": 15 * time.Minute, "6m": 6 * time.Minute, "0s": 0}
 	for s, expected := range valid {
-		viper.Set("roundTimestampsTo", s)
+		viper.Set("report.roundTo", s)
 		step, err := roundingStep()
 		if err != nil {
 			t.Errorf("roundingStep(%q): unexpected error: %v", s, err)
@@ -68,7 +68,7 @@ func TestRoundingStep(t *testing.T) {
 		}
 	}
 	for _, s := range []string{"15", "quarter", "-15m"} {
-		viper.Set("roundTimestampsTo", s)
+		viper.Set("report.roundTo", s)
 		if _, err := roundingStep(); err == nil {
 			t.Errorf("roundingStep(%q): expected error", s)
 		}
@@ -76,8 +76,8 @@ func TestRoundingStep(t *testing.T) {
 }
 
 func TestReportEntriesHonorsExactFlag(t *testing.T) {
-	viper.Set("roundTimestampsTo", "15m")
-	defer viper.Set("roundTimestampsTo", nil)
+	viper.Set("report.roundTo", "15m")
+	defer viper.Set("report.roundTo", nil)
 	entries := data.WorkLog{{Project: "a", Start: at(9, 2, 0), End: at(10, 7, 0)}}
 
 	for _, exact := range []bool{false, true} {

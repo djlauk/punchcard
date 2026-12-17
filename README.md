@@ -12,10 +12,11 @@ Create a configuration file in `$HOME/.punchcard.yaml`:
 storage:
   data: ~/punchcard/data.yaml
 
-# round start and end times in reports to the nearest multiple of this duration
-# (times are always recorded exactly; use `report ... --exact` to see them)
-# for details on the format see https://pkg.go.dev/time#ParseDuration
-roundTimestampsTo: 15m
+report:
+  # round start and end times in reports to the nearest multiple of this duration
+  # (times are always recorded exactly; use `report ... --exact` to see them)
+  # for details on the format see https://pkg.go.dev/time#ParseDuration
+  roundTo: 15m
 ```
 
 Run the commands for instructions and/or examples:
