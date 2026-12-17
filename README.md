@@ -47,7 +47,7 @@ I use [git-cliff](https://git-cliff.org/) to generate the [CHANGELOG](./CHANGELO
 
 1.  Run `git cliff --bumped-version`. Note the next version number, e.g. `v0.5.0`.
 1.  Set the version number in `cmd/root.go` (without the `v`).
-1.  Run `git cliff --unreleased --tag v0.5.0 --prepend CHANGELOG.md`.
+1.  Run `git cliff --tag v0.5.0 -o CHANGELOG.md`.
 1.  Run `git commit -am "chore(release): 0.5.0"`.
 1.  Run `git tag -a v0.5.0 -m "chore(release): 0.5.0"`.
 1.  Run `git push --follow-tags origin master`.
