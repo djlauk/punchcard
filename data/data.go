@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"time"
 
@@ -40,8 +41,19 @@ type WorkLog []WorkLogEntry
 // PunchcardData is the overall type for data stored
 type PunchcardData struct {
 	Projects ProjectMap
-	Entries  WorkLog
-	Current  *WorkLogEntry `yaml:",omitempty"`
+	// Entries are sorted by start. Their indexes are the entry ids shown by
+	// `report list`, so adding an earlier entry changes the later ids.
+	Entries WorkLog
+	Current *WorkLogEntry `yaml:",omitempty"`
+}
+
+// insertEntry inserts an entry into Entries, keeping them sorted by start.
+// An entry with the same start as existing ones goes after them.
+func (pcd *PunchcardData) insertEntry(entry WorkLogEntry) {
+	i := sort.Search(len(pcd.Entries), func(i int) bool {
+		return pcd.Entries[i].Start.After(entry.Start)
+	})
+	pcd.Entries = slices.Insert(pcd.Entries, i, entry)
 }
 
 // AddProject adds a Project to the data
@@ -86,7 +98,7 @@ func (pcd *PunchcardData) AddEntry(entry *WorkLogEntry) error {
 	if err := pcd.checkOverlap(entry, true); err != nil {
 		return err
 	}
-	pcd.Entries = append(pcd.Entries, *entry)
+	pcd.insertEntry(*entry)
 	return nil
 }
 
@@ -120,7 +132,7 @@ func (pcd *PunchcardData) FinishCurrent(t time.Time) error {
 	if err := pcd.checkOverlap(&finished, false); err != nil {
 		return err
 	}
-	pcd.Entries = append(pcd.Entries, finished)
+	pcd.insertEntry(finished)
 	pcd.Current = nil
 	return nil
 }
@@ -246,6 +258,10 @@ func ReadData(path string) (*PunchcardData, error) {
 		return punchcardData, err
 	}
 	err = yaml.Load(content, punchcardData)
+	// Entries are kept sorted; sort files that were edited by hand.
+	sort.SliceStable(punchcardData.Entries, func(i, j int) bool {
+		return punchcardData.Entries[i].Start.Before(punchcardData.Entries[j].Start)
+	})
 	return punchcardData, err
 }
 
