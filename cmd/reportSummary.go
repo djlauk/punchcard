@@ -22,11 +22,7 @@ var reportSummaryCmd = &cobra.Command{
 	Use:   "summary",
 	Short: "Print sum of hours per project and grand total",
 	RunE: func(cmd *cobra.Command, args []string) error {
-		strStart, err := cmd.Flags().GetString("start")
-		if err != nil {
-			return err
-		}
-		strEnd, err := cmd.Flags().GetString("end")
+		start, end, err := reportRange(cmd)
 		if err != nil {
 			return err
 		}
@@ -39,36 +35,26 @@ var reportSummaryCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
-		if strStart != "" && strEnd != "" {
-			start, err := parseDate(strStart)
-			if err != nil {
-				return err
+		summaryEntries := make(map[string]summaryEntry, 0)
+		for name := range pcd.Projects {
+			p := pcd.Projects[name]
+			summaryEntries[name] = summaryEntry{
+				Project: &p,
+				Hours:   0,
 			}
-			end, err := parseDate(strEnd)
-			if err != nil {
-				return err
-			}
-			summaryEntries := make(map[string]summaryEntry, 0)
-			for name := range pcd.Projects {
-				p := pcd.Projects[name]
-				summaryEntries[name] = summaryEntry{
-					Project: &p,
-					Hours:   0,
-				}
-			}
-			for _, entry := range entries {
-				if entry.Start.Before(start) || entry.Start.Equal(end) || entry.Start.After(end) {
-					continue
-				}
-				s, ok := summaryEntries[entry.Project]
-				if !ok {
-					return fmt.Errorf("inconsistent data: work log refers to unknown project %s", entry.Project)
-				}
-				s.Hours += entry.End.Local().Sub(entry.Start.Local()).Hours()
-				summaryEntries[entry.Project] = s
-			}
-			printSummary(&start, &end, summaryEntries)
 		}
+		for _, entry := range entries {
+			if entry.Start.Before(start) || entry.Start.Equal(end) || entry.Start.After(end) {
+				continue
+			}
+			s, ok := summaryEntries[entry.Project]
+			if !ok {
+				return fmt.Errorf("inconsistent data: work log refers to unknown project %s", entry.Project)
+			}
+			s.Hours += entry.End.Local().Sub(entry.Start.Local()).Hours()
+			summaryEntries[entry.Project] = s
+		}
+		printSummary(&start, &end, summaryEntries)
 		return nil
 	},
 }
@@ -119,4 +105,5 @@ func init() {
 	// reportSummaryCmd.Flags().BoolP("toggle", "t", false, "Help message for toggle")
 	reportSummaryCmd.Flags().String("start", "today", "Start date of summary (inclusive)")
 	reportSummaryCmd.Flags().String("end", "tomorrow", "End date of summary (exclusive)")
+	addPeriodFlag(reportSummaryCmd)
 }

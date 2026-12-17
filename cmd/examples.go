@@ -38,6 +38,10 @@ punchcard report list --last 10
 # report a summary: hours per project and total
 punchcard report summary --start 2020-03-01 --end 2020-04-01
 
+# reports for a period: today, yesterday, this-week, last-week, this-month, last-month
+punchcard report summary --period last-month
+punchcard report daily-totals --period this-week
+
 # find time that was recorded more than once
 punchcard report overlaps`
 

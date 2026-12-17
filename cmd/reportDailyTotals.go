@@ -21,11 +21,7 @@ var reportDailyTotalsCmd = &cobra.Command{
 	Use:   "daily-totals",
 	Short: "Print daily totals for a sequence of days and a grand total of all days together",
 	RunE: func(cmd *cobra.Command, args []string) error {
-		strStart, err := cmd.Flags().GetString("start")
-		if err != nil {
-			return err
-		}
-		strEnd, err := cmd.Flags().GetString("end")
+		start, end, err := reportRange(cmd)
 		if err != nil {
 			return err
 		}
@@ -38,27 +34,17 @@ var reportDailyTotalsCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
-		if strStart != "" && strEnd != "" {
-			start, err := parseDate(strStart)
-			if err != nil {
-				return err
-			}
-			end, err := parseDate(strEnd)
-			if err != nil {
-				return err
-			}
-			reportEntries := make(map[string]dailyTotalEntry, 0)
+		reportEntries := make(map[string]dailyTotalEntry, 0)
 
-			for _, entry := range entries {
-				if entry.Start.Before(start) || entry.Start.Equal(end) || entry.Start.After(end) {
-					continue
-				}
-				for _, day := range splitByDay(entry.Start, entry.End) {
-					addToDailyTotal(reportEntries, day.Date, day.Hours)
-				}
+		for _, entry := range entries {
+			if entry.Start.Before(start) || entry.Start.Equal(end) || entry.Start.After(end) {
+				continue
 			}
-			printDailyTotals(&start, &end, reportEntries)
+			for _, day := range splitByDay(entry.Start, entry.End) {
+				addToDailyTotal(reportEntries, day.Date, day.Hours)
+			}
 		}
+		printDailyTotals(&start, &end, reportEntries)
 		return nil
 	},
 }
@@ -123,4 +109,5 @@ func init() {
 	// reportSummaryCmd.Flags().BoolP("toggle", "t", false, "Help message for toggle")
 	reportDailyTotalsCmd.Flags().String("start", "today", "Start date of report (inclusive)")
 	reportDailyTotalsCmd.Flags().String("end", "tomorrow", "End date of report (exclusive)")
+	addPeriodFlag(reportDailyTotalsCmd)
 }

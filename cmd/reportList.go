@@ -15,11 +15,7 @@ var reportListCmd = &cobra.Command{
 	Use:   "list",
 	Short: "List entries from the work log",
 	RunE: func(cmd *cobra.Command, args []string) error {
-		strStart, err := cmd.Flags().GetString("start")
-		if err != nil {
-			return err
-		}
-		strEnd, err := cmd.Flags().GetString("end")
+		start, end, err := reportRange(cmd)
 		if err != nil {
 			return err
 		}
@@ -28,15 +24,6 @@ var reportListCmd = &cobra.Command{
 			return err
 		}
 		last, err := cmd.Flags().GetInt("last")
-		if err != nil {
-			return err
-		}
-
-		start, err := parseDate(strStart)
-		if err != nil {
-			return err
-		}
-		end, err := parseDate(strEnd)
 		if err != nil {
 			return err
 		}
@@ -104,6 +91,7 @@ func init() {
 	// reportListCmd.Flags().BoolP("toggle", "t", false, "Help message for toggle")
 	reportListCmd.Flags().String("start", "today", "Start of list (inclusive)")
 	reportListCmd.Flags().String("end", "tomorrow", "End of list (exclusive)")
+	addPeriodFlag(reportListCmd)
 	reportListCmd.Flags().Int("last", 0, "Show last NUM entries")
 	reportListCmd.Flags().BoolP("all", "a", false, "Show ALL entries")
 }
