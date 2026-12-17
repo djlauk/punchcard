@@ -74,3 +74,8 @@ topo_order = false
 # Order of commits in each group/release within the changelog.
 # Allowed values: newest, oldest
 sort_commits = "oldest"
+
+[bump]
+# Below 1.0, breaking changes bump the minor version (0.4 -> 0.5), as is
+# conventional for Go modules and SemVer 0.x; git-cliff defaults to 1.0.
+breaking_always_bump_major = false
