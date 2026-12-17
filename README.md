@@ -43,14 +43,33 @@ Some short information on how to keep this going. (Because I tend to forget thes
 
 ### Releasing a new version
 
-I use [git-cliff](https://git-cliff.org/) to generate the [CHANGELOG](./CHANGELOG.md) from the [conventional commits](https://www.conventionalcommits.org/).
+I use [git-cliff](https://git-cliff.org/) to generate the [CHANGELOG](./CHANGELOG.md) from the [conventional commits](https://www.conventionalcommits.org/) and to determine the next version number.
+The version shown by `punchcard --version` comes from the git tag; there's no version number to update in the code.
 
-1.  Run `git cliff --bumped-version`. Note the next version number, e.g. `v0.5.0`.
-1.  Set the version number in `cmd/root.go` (without the `v`).
-1.  Run `git cliff --tag v0.5.0 -o CHANGELOG.md`.
-1.  Run `git commit -am "chore(release): 0.5.0"`.
-1.  Run `git tag -a v0.5.0 -m "chore(release): 0.5.0"`.
-1.  Run `git push --follow-tags origin master`.
+Run these steps in Git Bash:
+
+1.  Check that everything is fine:
+
+    ```sh
+    go vet ./... && go test ./... && go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+    ```
+
+1.  Determine the next version (e.g. `v0.5.0`):
+
+    ```sh
+    v=$(git cliff --bumped-version) && echo "$v"
+    ```
+
+1.  Update the changelog, commit and tag:
+
+    ```sh
+    git cliff --bump -o CHANGELOG.md
+    git add CHANGELOG.md
+    git commit -m "chore(release): ${v#v}"
+    git tag -a "$v" -m "chore(release): ${v#v}"
+    ```
+
+1.  Publish: `git push --follow-tags origin master`
 
 ## LICENSE
 
