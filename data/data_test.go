@@ -19,6 +19,8 @@ package data
 
 import (
 	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -147,8 +149,9 @@ func TestReadDataReturnsEmptyData(t *testing.T) {
 func TestWriteDataWorks(t *testing.T) {
 	testFile, err := os.CreateTemp("", "punchcard.data.*.yaml")
 	if err != nil {
-		t.Error(err)
+		t.Fatal(err)
 	}
+	testFile.Close()
 	defer os.Remove(testFile.Name())
 
 	WriteData(testFile.Name(), &testData)
@@ -164,8 +167,9 @@ func TestWriteDataWorks(t *testing.T) {
 func TestWriteDataReadDataRoundTrip(t *testing.T) {
 	testFile, err := os.CreateTemp("", "punchcard.data.*.yaml")
 	if err != nil {
-		t.Error(err)
+		t.Fatal(err)
 	}
+	testFile.Close()
 	defer os.Remove(testFile.Name())
 
 	if err = WriteData(testFile.Name(), &testData); err != nil {
@@ -188,6 +192,51 @@ func TestWriteDataReadDataRoundTrip(t *testing.T) {
 		if e != expected {
 			t.Errorf("pcd.Entries[%d] incorrect, got %v, want %v", i, e, expected)
 		}
+	}
+}
+
+func TestWriteDataReplacesFileAndLeavesNoTempFiles(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "data.yaml")
+	if err := os.WriteFile(path, []byte(strings.Repeat("old content\n", 1000)), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := WriteData(path, &testData); err != nil {
+		t.Fatal(err)
+	}
+	pcd, err := ReadData(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(pcd.Entries) != len(expectedWorkLogEntries) {
+		t.Errorf("len(pcd.Entries) incorrect, got %v, want %v", len(pcd.Entries), len(expectedWorkLogEntries))
+	}
+	files, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(files) != 1 {
+		t.Errorf("expected only the data file in %s, got %d files", dir, len(files))
+	}
+}
+
+func TestWriteDataFailureLeavesNoTempFiles(t *testing.T) {
+	dir := t.TempDir()
+	// The target is a directory, so replacing it must fail.
+	path := filepath.Join(dir, "data.yaml")
+	if err := os.Mkdir(path, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := WriteData(path, &testData); err == nil {
+		t.Error("Expected error")
+	}
+	files, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(files) != 1 {
+		t.Errorf("expected no temp files left in %s, got %d files", dir, len(files))
 	}
 }
 

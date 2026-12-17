@@ -20,6 +20,7 @@ package data
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 	"time"
 
 	"go.yaml.in/yaml/v4"
@@ -171,13 +172,49 @@ func ReadData(path string) (*PunchcardData, error) {
 	return punchcardData, err
 }
 
-// WriteData writes all the data to the data file
+// WriteData writes all the data to the data file.
+//
+// The data is written to a temporary file next to the data file first,
+// which then replaces the data file. This way, the data file is never
+// left truncated or half-written, e.g. if the program is interrupted or
+// the disk is full.
 func WriteData(path string, pcd *PunchcardData) error {
 	content, err := yaml.Dump(pcd)
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(path, content, 0o666)
+
+	// If the data file is a symlink, replace its target, not the link.
+	if resolved, err := filepath.EvalSymlinks(path); err == nil {
+		path = resolved
+	}
+
+	tmp, err := os.CreateTemp(filepath.Dir(path), filepath.Base(path)+".*.tmp")
+	if err != nil {
+		return err
+	}
+	tmpName := tmp.Name()
+	// Clean up on failure. After a successful rename, this is a no-op.
+	defer os.Remove(tmpName)
+
+	if _, err := tmp.Write(content); err != nil {
+		tmp.Close()
+		return err
+	}
+	if err := tmp.Sync(); err != nil {
+		tmp.Close()
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		return err
+	}
+	// Keep the permissions of an existing data file.
+	if info, err := os.Stat(path); err == nil {
+		if err := os.Chmod(tmpName, info.Mode().Perm()); err != nil {
+			return err
+		}
+	}
+	return os.Rename(tmpName, path)
 }
 
 // CheckEntry validates a WorkLogEntry
