@@ -2,9 +2,9 @@
 
 All notable changes to this project will be documented in this file.
 
-## Unreleased
+## 0.5.0 - 2026-12-19
 
-[Compare with v0.4.7](https://github.com/djlauk/punchcard/compare/v0.4.7...HEAD)
+[Compare with v0.4.7](https://github.com/djlauk/punchcard/compare/v0.4.7...v0.5.0)
 
 ### Bug Fixes
 
@@ -14,24 +14,54 @@ All notable changes to this project will be documented in this file.
 - Show 0% instead of NaN in empty summaries ([9141568](https://github.com/djlauk/punchcard/commit/9141568d6615786a13aff301f3a1636d5f144566))
 - Report broken or missing config files ([e81548c](https://github.com/djlauk/punchcard/commit/e81548cc02e3b8648c719d5c8cee3ac733cb15ed))
 - Use --message instead of the nonexistent --note ([c529316](https://github.com/djlauk/punchcard/commit/c529316a7ac907ec7bbb2bd0f49248b20c578f9e))
+- Split entries across all midnights in daily totals ([c3ee640](https://github.com/djlauk/punchcard/commit/c3ee640a363800453cc4bd9b4180d8cfe2a8a08d))
+- Compute "yesterday" and "tomorrow" in calendar days ([514c21a](https://github.com/djlauk/punchcard/commit/514c21ab57d13da71acdd296668aeb62a6e0759f))
 
 ### Build
 
 - Update Go and all dependencies to latest ([d64f40d](https://github.com/djlauk/punchcard/commit/d64f40d64166b48e94a77a843859361ed4381187))
+- Take the version from the git tag ([bf51998](https://github.com/djlauk/punchcard/commit/bf519984f3c6595b2668bc4ac7b8846eb053448d))
 
 ### Documentation
 
 - Fix formatting in example config ([af21aa1](https://github.com/djlauk/punchcard/commit/af21aa11a57483d5817c505bfa396f335192c8f4))
 - Generate the changelog with git-cliff ([bfa97d7](https://github.com/djlauk/punchcard/commit/bfa97d7cd1694c7383b0f67fc4eec91e7a0e6fda))
+- Use git-cliff's "detailed" template for the changelog ([31382cc](https://github.com/djlauk/punchcard/commit/31382cc1ad41172fb5e2d116ee23280abf3c8f18))
+- Simplify the release steps ([458be57](https://github.com/djlauk/punchcard/commit/458be57bc2dc3119959fbb3451f0c239c8c3ac2a))
+- Add installation instructions ([34be99a](https://github.com/djlauk/punchcard/commit/34be99a58b4ee11c5882607818c283bf82c68190))
+- Drop installing with go install ([70db0c9](https://github.com/djlauk/punchcard/commit/70db0c96b8852b9d148bcffdca6855560706d87c))
 
 ### Features
 
 - Record exact times and round them in reports ([1d55530](https://github.com/djlauk/punchcard/commit/1d5553058b6aec258236fb9db6bda45331389c7f))
 - Reject entries that overlap existing ones ([b285e87](https://github.com/djlauk/punchcard/commit/b285e87977856ffd76e31a7511388a501f1ae519))
+- Rename the setting roundTimestampsTo to report.roundTo ([34ea694](https://github.com/djlauk/punchcard/commit/34ea694f5037ea33fb49c5b5ec52dd89e921e233))
+- Warn in `work status` about entries started on an earlier day ([5528f09](https://github.com/djlauk/punchcard/commit/5528f09c492fb078c533bc5100e12a928f08367d))
+- Accept a date and time for --time ([98d2670](https://github.com/djlauk/punchcard/commit/98d26706083c922cf9b8e6867dec02aac6846637))
+- Refuse to finish a forgotten entry implicitly ([df9ba83](https://github.com/djlauk/punchcard/commit/df9ba833a9396bb7b8aea728adaa905028d16815))
+- Add --period for common report periods ([5294f55](https://github.com/djlauk/punchcard/commit/5294f55160b521096f2c536b9e964778ad9b9a8b)), Closes [#6](https://github.com/djlauk/punchcard/issues/6)
+- Keep work log entries sorted by start ([73e0df3](https://github.com/djlauk/punchcard/commit/73e0df3816d17ebf7b9bde5833f2b07259221562))
+- Fill in weekly recurring entries from templates ([b1abb25](https://github.com/djlauk/punchcard/commit/b1abb2561ac13cd07fd6c7ca5d8d208a0e423fb7)), Closes [#14](https://github.com/djlauk/punchcard/issues/14)
+
+### Miscellaneous Tasks
+
+- Add release scripts ([1c4fdab](https://github.com/djlauk/punchcard/commit/1c4fdabbd7e049b0b1202fb0d7f6a23d07eb4bf8))
+- Use LF line endings for all text files ([7b60a31](https://github.com/djlauk/punchcard/commit/7b60a31b0d7826311e0c890d6d2a37eaddf7002a))
+- Publish a GitHub release when a version tag is pushed ([65b8086](https://github.com/djlauk/punchcard/commit/65b808623869d8ec6f73ab973ace351fbf4af4c9))
+- Run checks on every push, open an issue on failure ([84c1f65](https://github.com/djlauk/punchcard/commit/84c1f65b3b294a957b465dc43c269eee6125e717))
+- Replace license headers with SPDX identifiers ([6dc3e1c](https://github.com/djlauk/punchcard/commit/6dc3e1ce20fe8967720fe4601169a898d4d0207e))
+- Add SPDX headers to scripts and workflows ([b98bf24](https://github.com/djlauk/punchcard/commit/b98bf2422ee517a2823c84d299086fda244d2dd7))
+- Bump the minor version for breaking changes below 1.0 ([35e3108](https://github.com/djlauk/punchcard/commit/35e3108ce99084d721f0c88fd283971fcb7d4bee))
+- Run the checks weekly, and don't open duplicate issues ([698ec80](https://github.com/djlauk/punchcard/commit/698ec80ed9419bce7b1c1e41f7b414bc9fd33267))
+- Use the latest Go patch release ([6b1f5c4](https://github.com/djlauk/punchcard/commit/6b1f5c47c00faf0c233cfe3b27c596d5b5eec84d)), Fixes [#15](https://github.com/djlauk/punchcard/issues/15)
 
 ### Refactor
 
 - Return errors instead of exiting via log.Fatal ([3219bc2](https://github.com/djlauk/punchcard/commit/3219bc2e90d345aeaa9639c61902763624d66e44))
+
+### Testing
+
+- Make TestReadData independent of the local time zone ([b0b0a7d](https://github.com/djlauk/punchcard/commit/b0b0a7d2018220f6d8b49f4366c3cbd64c5ce00d)), Fixes [#13](https://github.com/djlauk/punchcard/issues/13)
 
 ## 0.4.7 - 2020-09-02
 
