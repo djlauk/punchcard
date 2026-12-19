@@ -30,7 +30,7 @@ func TestInsertEntryKeepsEntriesSorted(t *testing.T) {
 	}
 	for name, c := range cases {
 		pcd := overlapTestData() // first 09:00-10:00, second 11:00-12:00
-		pcd.insertEntry(c.entry)
+		pcd.insertEntry(&c.entry)
 		if val := messages(pcd.Entries); !slices.Equal(val, c.expected) {
 			t.Errorf("%s: expected %v, got %v", name, c.expected, val)
 		}

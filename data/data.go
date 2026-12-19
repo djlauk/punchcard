@@ -28,6 +28,9 @@ type ProjectMap map[string]Project
 
 // WorkLogEntry holds the details of a single entry in the work log.
 type WorkLogEntry struct {
+	// ID identifies the entry: 1, 2, 3, ... in the order entries were added.
+	// The running entry has none (0) until it is finished.
+	ID        int `yaml:"id,omitempty"`
 	Start     time.Time
 	End       time.Time
 	Project   string
@@ -41,19 +44,29 @@ type WorkLog []WorkLogEntry
 // PunchcardData is the overall type for data stored
 type PunchcardData struct {
 	Projects ProjectMap
-	// Entries are sorted by start. Their indexes are the entry ids shown by
-	// `report list`, so adding an earlier entry changes the later ids.
+	// Entries are sorted by start.
 	Entries WorkLog
 	Current *WorkLogEntry `yaml:",omitempty"`
 }
 
-// insertEntry inserts an entry into Entries, keeping them sorted by start.
-// An entry with the same start as existing ones goes after them.
-func (pcd *PunchcardData) insertEntry(entry WorkLogEntry) {
+// nextID returns the id for a new entry: one more than the highest.
+func (pcd *PunchcardData) nextID() int {
+	highest := 0
+	for i := range pcd.Entries {
+		highest = max(highest, pcd.Entries[i].ID)
+	}
+	return highest + 1
+}
+
+// insertEntry gives entry a new id and inserts it into Entries, keeping them
+// sorted by start. An entry with the same start as existing ones goes after
+// them.
+func (pcd *PunchcardData) insertEntry(entry *WorkLogEntry) {
+	entry.ID = pcd.nextID()
 	i := sort.Search(len(pcd.Entries), func(i int) bool {
 		return pcd.Entries[i].Start.After(entry.Start)
 	})
-	pcd.Entries = slices.Insert(pcd.Entries, i, entry)
+	pcd.Entries = slices.Insert(pcd.Entries, i, *entry)
 }
 
 // AddProject adds a Project to the data
@@ -90,7 +103,7 @@ func (pcd *PunchcardData) RenameProject(oldName string, newName string) error {
 	return nil
 }
 
-// AddEntry adds a WorkLogEntry to the data
+// AddEntry adds a WorkLogEntry to the data, and sets its ID.
 func (pcd *PunchcardData) AddEntry(entry *WorkLogEntry) error {
 	if err := CheckEntry(entry, pcd.Projects); err != nil {
 		return err
@@ -98,7 +111,7 @@ func (pcd *PunchcardData) AddEntry(entry *WorkLogEntry) error {
 	if err := pcd.checkOverlap(entry, true); err != nil {
 		return err
 	}
-	pcd.insertEntry(*entry)
+	pcd.insertEntry(entry)
 	return nil
 }
 
@@ -114,6 +127,7 @@ func (pcd *PunchcardData) SetCurrent(entry *WorkLogEntry) error {
 		return err
 	}
 	pcd.Current = entry
+	pcd.Current.ID = 0 // gets an id when finished
 	return nil
 }
 
@@ -132,27 +146,27 @@ func (pcd *PunchcardData) FinishCurrent(t time.Time) error {
 	if err := pcd.checkOverlap(&finished, false); err != nil {
 		return err
 	}
-	pcd.insertEntry(finished)
+	pcd.insertEntry(&finished)
 	pcd.Current = nil
 	return nil
 }
 
 // OverlapError reports that an entry overlaps an existing one.
 type OverlapError struct {
-	// Index of the existing entry in Entries, or -1 for Current.
-	Index int
 	// Entry is the existing entry.
 	Entry WorkLogEntry
+	// Running is set if Entry is the running entry.
+	Running bool
 }
 
 func (e *OverlapError) Error() string {
 	const layout = "2006-01-02T15:04:05"
 	start := e.Entry.Start.Local().Format(layout)
-	if e.Index < 0 {
+	if e.Running {
 		return fmt.Sprintf("overlaps with the running entry (project %s, started %s)", e.Entry.Project, start)
 	}
 	end := e.Entry.End.Local().Format(layout)
-	return fmt.Sprintf("overlaps with entry %d (project %s, %s - %s)", e.Index, e.Entry.Project, start, end)
+	return fmt.Sprintf("overlaps with entry %d (project %s, %s - %s)", e.Entry.ID, e.Entry.Project, start, end)
 }
 
 // endOrMax returns the end of an entry, treating a missing end (an entry
@@ -182,11 +196,11 @@ func (pcd *PunchcardData) CheckOverlap(entry *WorkLogEntry) error {
 func (pcd *PunchcardData) checkOverlap(entry *WorkLogEntry, includeCurrent bool) error {
 	for i := range pcd.Entries {
 		if overlaps(entry, &pcd.Entries[i]) {
-			return &OverlapError{Index: i, Entry: pcd.Entries[i]}
+			return &OverlapError{Entry: pcd.Entries[i]}
 		}
 	}
 	if includeCurrent && pcd.Current != nil && pcd.Current != entry && overlaps(entry, pcd.Current) {
-		return &OverlapError{Index: -1, Entry: *pcd.Current}
+		return &OverlapError{Entry: *pcd.Current, Running: true}
 	}
 	return nil
 }
@@ -222,11 +236,13 @@ func FindOverlaps(entries WorkLog) []Overlap {
 }
 
 // GetEntry returns the WorkLogEntry at index, or nil if index < 0 or index >= len(pcd.Entries)
-func (pcd *PunchcardData) GetEntry(index int) *WorkLogEntry {
-	if index < 0 || index >= len(pcd.Entries) {
-		return nil
+func (pcd *PunchcardData) GetEntry(id int) *WorkLogEntry {
+	for i := range pcd.Entries {
+		if pcd.Entries[i].ID == id {
+			return &pcd.Entries[i]
+		}
 	}
-	return &pcd.Entries[index]
+	return nil
 }
 
 // GetLastEntry returns the last WorkLogEntry in the list
@@ -263,12 +279,46 @@ func ReadData(path string) (*PunchcardData, error) {
 	if err != nil {
 		return punchcardData, err
 	}
-	err = yaml.Load(content, punchcardData)
+	if err := yaml.Load(content, punchcardData); err != nil {
+		return punchcardData, err
+	}
 	// Entries are kept sorted; sort files that were edited by hand.
 	sort.SliceStable(punchcardData.Entries, func(i, j int) bool {
 		return punchcardData.Entries[i].Start.Before(punchcardData.Entries[j].Start)
 	})
-	return punchcardData, err
+	return punchcardData, punchcardData.checkIDs()
+}
+
+// checkIDs checks the entry ids of data that was read, and gives entries
+// without one (e.g. added by hand) a new id.
+func (pcd *PunchcardData) checkIDs() error {
+	if pcd.Current != nil {
+		pcd.Current.ID = 0
+	}
+	seen := make(map[int]*WorkLogEntry)
+	for i := range pcd.Entries {
+		e := &pcd.Entries[i]
+		if e.ID < 0 {
+			return fmt.Errorf("invalid id %d of the entry starting %s", e.ID, e.Start.Local().Format("2006-01-02T15:04:05"))
+		}
+		if e.ID == 0 {
+			continue
+		}
+		if other, ok := seen[e.ID]; ok {
+			const layout = "2006-01-02T15:04:05"
+			return fmt.Errorf("duplicate id %d of the entries starting %s and %s: remove the id of a copied entry, to give it a new one",
+				e.ID, other.Start.Local().Format(layout), e.Start.Local().Format(layout))
+		}
+		seen[e.ID] = e
+	}
+	next := pcd.nextID()
+	for i := range pcd.Entries {
+		if pcd.Entries[i].ID == 0 {
+			pcd.Entries[i].ID = next
+			next++
+		}
+	}
+	return nil
 }
 
 // WriteData writes all the data to the data file.

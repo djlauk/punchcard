@@ -5,7 +5,6 @@ package cmd
 
 import (
 	"fmt"
-	"sort"
 	"strings"
 	"time"
 
@@ -57,7 +56,7 @@ check fails, nothing is added.`,
 		}
 		printEntryHeader()
 		for _, e := range entries {
-			printEntry(entryIndex(pcd.Entries, e.Start), &e)
+			printEntry(&e)
 		}
 		if dryRun {
 			fmt.Println("\nDry run: nothing was saved.")
@@ -95,10 +94,10 @@ func templateRange(cmd *cobra.Command) (time.Time, time.Time, error) {
 }
 
 // addTemplateEntries adds entries to pcd, with the same checks as entries
-// added by hand. Errors name the entry that failed.
+// added by hand, and sets their ids. Errors name the entry that failed.
 //
-// All entries are checked before any is added, so the ids in overlap errors
-// are those of the existing entries, as shown by `report list`.
+// All entries are checked before any is added, so nothing is added if one
+// fails.
 func addTemplateEntries(pcd *data.PunchcardData, entries []data.WorkLogEntry) error {
 	describe := func(e data.WorkLogEntry) string {
 		return fmt.Sprintf("%s %q", e.Start.Local().Format(DateTimeFmtHHMM), e.Message)
@@ -115,18 +114,12 @@ func addTemplateEntries(pcd *data.PunchcardData, entries []data.WorkLogEntry) er
 			return fmt.Errorf("%s: %w", describe(e), err)
 		}
 	}
-	for _, e := range entries {
-		if err := pcd.AddEntry(&e); err != nil {
-			return fmt.Errorf("%s: %w", describe(e), err)
+	for i := range entries {
+		if err := pcd.AddEntry(&entries[i]); err != nil {
+			return fmt.Errorf("%s: %w", describe(entries[i]), err)
 		}
 	}
 	return nil
-}
-
-// entryIndex returns the index of the entry starting at start in entries,
-// which are sorted by start.
-func entryIndex(entries data.WorkLog, start time.Time) int {
-	return sort.Search(len(entries), func(i int) bool { return !entries[i].Start.Before(start) })
 }
 
 func init() {

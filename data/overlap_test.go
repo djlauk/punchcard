@@ -13,13 +13,13 @@ func at(hour, minute int) time.Time {
 	return time.Date(2020, 3, 24, hour, minute, 0, 0, time.Local)
 }
 
-// overlapTestData has entries 09:00-10:00 and 11:00-12:00.
+// overlapTestData has entries 09:00-10:00 (id 1) and 11:00-12:00 (id 2).
 func overlapTestData() *PunchcardData {
 	pcd := newPunchcardData()
 	pcd.Projects["a"] = Project{Name: "a"}
 	pcd.Entries = WorkLog{
-		{Project: "a", Message: "first", Start: at(9, 0), End: at(10, 0)},
-		{Project: "a", Message: "second", Start: at(11, 0), End: at(12, 0)},
+		{ID: 1, Project: "a", Message: "first", Start: at(9, 0), End: at(10, 0)},
+		{ID: 2, Project: "a", Message: "second", Start: at(11, 0), End: at(12, 0)},
 	}
 	return pcd
 }
@@ -45,8 +45,8 @@ func TestAddEntryRejectsOverlaps(t *testing.T) {
 			t.Errorf("%s: expected OverlapError, got %v", name, err)
 			continue
 		}
-		if overlap.Index != 0 {
-			t.Errorf("%s: expected overlap with entry 0, got %d", name, overlap.Index)
+		if overlap.Entry.ID != 1 || overlap.Running {
+			t.Errorf("%s: expected overlap with entry 1, got %v", name, overlap)
 		}
 		if len(pcd.Entries) != 2 {
 			t.Errorf("%s: entry was added despite the overlap", name)
@@ -74,7 +74,7 @@ func TestAddEntryRejectsOverlapWithRunningEntry(t *testing.T) {
 	pcd.Current = entry(at(13, 0), time.Time{})
 	err := pcd.AddEntry(entry(at(14, 0), at(15, 0)))
 	var overlap *OverlapError
-	if !errors.As(err, &overlap) || overlap.Index != -1 {
+	if !errors.As(err, &overlap) || !overlap.Running {
 		t.Errorf("expected OverlapError with the running entry, got %v", err)
 	}
 	if err := pcd.AddEntry(entry(at(12, 0), at(13, 0))); err != nil {

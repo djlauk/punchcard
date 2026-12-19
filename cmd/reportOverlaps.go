@@ -58,10 +58,10 @@ func printOverlaps(entries data.WorkLog, overlaps []data.Overlap) {
 		sort.Ints(others[id])
 		with := make([]string, len(others[id]))
 		for i, other := range others[id] {
-			with[i] = fmt.Sprint(other)
+			with[i] = fmt.Sprint(entries[other].ID)
 		}
 		fmt.Println(csvRow(
-			fmt.Sprint(id),
+			fmt.Sprint(e.ID),
 			formatDateTime(&e.Start),
 			formatDateTime(&e.End),
 			e.Project,

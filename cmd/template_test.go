@@ -133,7 +133,7 @@ func TestAddTemplateEntries(t *testing.T) {
 		return &data.PunchcardData{
 			Projects: data.ProjectMap{"teaching": {Name: "teaching"}, "old": {Name: "old", Closed: true}},
 			Entries: data.WorkLog{
-				{Project: "teaching", Message: "earlier", Start: monday(6, 0), End: monday(7, 0)},
+				{ID: 1, Project: "teaching", Message: "earlier", Start: monday(6, 0), End: monday(7, 0)},
 			},
 		}
 	}
@@ -150,7 +150,8 @@ func TestAddTemplateEntries(t *testing.T) {
 	if err := addTemplateEntries(pcd, entries); err != nil {
 		t.Fatal(err)
 	}
-	if len(pcd.Entries) != 3 || entryIndex(pcd.Entries, monday(7, 30)) != 2 {
+	// the template entries get ids, which are also set in entries
+	if len(pcd.Entries) != 3 || pcd.Entries[2].ID != 3 || pcd.Entries[2].Message != "class A" || entries[1].ID != 3 {
 		t.Errorf("entries incorrect: %v", pcd.Entries)
 	}
 	// applying again overlaps the entries just added
@@ -188,13 +189,12 @@ func TestTemplateRange(t *testing.T) {
 	}
 }
 
-func TestAddTemplateEntriesReportsIdsOfSavedEntries(t *testing.T) {
-	// The saved entry 0 overlaps the second template entry; the first
-	// template entry is earlier and would shift the ids if added first.
+func TestAddTemplateEntriesAddsNothingOnError(t *testing.T) {
+	// The saved entry overlaps the second template entry only.
 	pcd := &data.PunchcardData{
 		Projects: data.ProjectMap{"teaching": {Name: "teaching"}},
 		Entries: data.WorkLog{
-			{Project: "teaching", Message: "saved", Start: monday(9, 0), End: monday(10, 0)},
+			{ID: 1, Project: "teaching", Message: "saved", Start: monday(9, 0), End: monday(10, 0)},
 		},
 	}
 	entries := []data.WorkLogEntry{
@@ -203,8 +203,8 @@ func TestAddTemplateEntriesReportsIdsOfSavedEntries(t *testing.T) {
 	}
 	err := addTemplateEntries(pcd, entries)
 	var overlap *data.OverlapError
-	if !errors.As(err, &overlap) || overlap.Index != 0 {
-		t.Errorf("expected an overlap with entry 0, got %v", err)
+	if !errors.As(err, &overlap) || overlap.Entry.ID != 1 {
+		t.Errorf("expected an overlap with entry 1, got %v", err)
 	}
 	if len(pcd.Entries) != 1 {
 		t.Errorf("entries were added despite the error: %v", pcd.Entries)

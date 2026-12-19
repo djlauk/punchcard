@@ -11,10 +11,10 @@ import (
 
 var resumeTestData = data.PunchcardData{
 	Entries: data.WorkLog{
-		{Project: "alpha", Message: "first"},
-		{Project: "beta", Message: "second"},
-		{Project: "alpha", Message: "third"},
-		{Project: "gamma", Message: "fourth"},
+		{ID: 3, Project: "alpha", Message: "first"},
+		{ID: 1, Project: "beta", Message: "second"},
+		{ID: 4, Project: "alpha", Message: "third"},
+		{ID: 2, Project: "gamma", Message: "fourth"},
 	},
 }
 
@@ -26,8 +26,8 @@ func TestFindEntryToResume(t *testing.T) {
 		expected string
 	}{
 		{"last entry by default", "", -1, "fourth"},
-		{"entry with id 0", "", 0, "first"},
-		{"entry with id 2", "", 2, "third"},
+		{"entry with id 1", "", 1, "second"},
+		{"entry with id 4", "", 4, "third"},
 		{"last entry of project", "alpha", -1, "third"},
 	}
 	for _, c := range cases {
@@ -49,7 +49,8 @@ func TestFindEntryToResumeErrors(t *testing.T) {
 		id      int
 	}{
 		{"project and id", "alpha", 0},
-		{"id out of range", "", 4},
+		{"unknown id", "", 5},
+		{"id 0", "", 0},
 		{"unknown project", "delta", -1},
 	}
 	for _, c := range cases {

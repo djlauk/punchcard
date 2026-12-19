@@ -45,16 +45,15 @@ var reportListCmd = &cobra.Command{
 				last = len(entries)
 			}
 			for i := last; i > 0; i-- {
-				idx := len(entries) - i
-				entry := entries[idx]
-				printEntry(idx, &entry)
+				entry := entries[len(entries)-i]
+				printEntry(&entry)
 			}
 		} else {
-			for idx, entry := range entries {
+			for _, entry := range entries {
 				if entry.Start.Before(start) || entry.Start.Equal(end) || entry.Start.After(end) {
 					continue
 				}
-				printEntry(idx, &entry)
+				printEntry(&entry)
 			}
 		}
 		return nil
@@ -65,9 +64,9 @@ func printEntryHeader() {
 	fmt.Println(`"Id";"Start";"End";"Hours";"Project";"Message";"Reference"`)
 }
 
-func printEntry(id int, entry *data.WorkLogEntry) {
+func printEntry(entry *data.WorkLogEntry) {
 	fmt.Println(csvRow(
-		fmt.Sprint(id),
+		fmt.Sprint(entry.ID),
 		formatDateTime(&entry.Start),
 		formatDateTime(&entry.End),
 		fmt.Sprintf("%.2f", entry.End.Local().Sub(entry.Start.Local()).Hours()),
