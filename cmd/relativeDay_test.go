@@ -14,7 +14,7 @@ func TestRelativeDayAcrossDaylightSavingChanges(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// startOfDay works in time.Local.
+	// report.StartOfDay works in time.Local.
 	saved := time.Local
 	time.Local = zurich
 	defer func() { time.Local = saved }()

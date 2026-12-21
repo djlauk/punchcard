@@ -5,16 +5,11 @@ package cmd
 
 import (
 	"fmt"
-	"sort"
 	"time"
 
+	"github.com/djlauk/punchcard/report"
 	"github.com/spf13/cobra"
 )
-
-type dailyTotalEntry struct {
-	Date  string
-	Hours float64
-}
 
 // reportDailyTotals represents the reportDailyTotals command
 var reportDailyTotalsCmd = &cobra.Command{
@@ -34,65 +29,18 @@ var reportDailyTotalsCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
-		reportEntries := make(map[string]dailyTotalEntry, 0)
-
-		for _, entry := range entries {
-			if entry.Start.Before(start) || entry.Start.Equal(end) || entry.Start.After(end) {
-				continue
-			}
-			for _, day := range splitByDay(entry.Start, entry.End) {
-				addToDailyTotal(reportEntries, day.Date, day.Hours)
-			}
-		}
-		printDailyTotals(&start, &end, reportEntries)
+		printDailyTotals(&start, &end, report.Daily(report.InRange(entries, start, end)))
 		return nil
 	},
 }
 
-// splitByDay splits the time from start to end at every local midnight
-// and returns the hours on each day.
-func splitByDay(start, end time.Time) []dailyTotalEntry {
-	var days []dailyTotalEntry
-	for t := start.Local(); t.Before(end); {
-		next := startOfDay(t).AddDate(0, 0, 1)
-		if next.After(end) {
-			next = end.Local()
-		}
-		days = append(days, dailyTotalEntry{Date: formatDate(&t), Hours: next.Sub(t).Hours()})
-		t = next
-	}
-	return days
-}
-
-func addToDailyTotal(entries map[string]dailyTotalEntry, date string, hours float64) {
-	entry, ok := entries[date]
-	if !ok {
-		entry = dailyTotalEntry{
-			Date:  date,
-			Hours: 0,
-		}
-	}
-	entry.Hours += hours
-	entries[date] = entry
-}
-
-func printDailyTotals(start *time.Time, end *time.Time, entries map[string]dailyTotalEntry) {
+func printDailyTotals(start *time.Time, end *time.Time, totals report.DailyTotals) {
 	fmt.Printf("DAILY TOTALS FOR %s - %s\n\n", formatDate(start), formatDate(end))
 	fmt.Println(`"Date";"Hours"`)
-	grandTotal := 0.0
-	for _, entry := range entries {
-		grandTotal += entry.Hours
+	for _, day := range totals.Days {
+		fmt.Println(csvRow(day.Date, fmt.Sprintf("%.2f", day.Hours)))
 	}
-	keys := make([]string, 0, len(entries))
-	for k := range entries {
-		keys = append(keys, k)
-	}
-	sort.Strings(keys)
-	for _, k := range keys {
-		entry := entries[k]
-		fmt.Println(csvRow(entry.Date, fmt.Sprintf("%.2f", entry.Hours)))
-	}
-	fmt.Printf("\nTOTAL: %.2fh\n", grandTotal)
+	fmt.Printf("\nTOTAL: %.2fh\n", totals.Total)
 }
 
 func init() {

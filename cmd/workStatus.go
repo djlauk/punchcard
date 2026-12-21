@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/djlauk/punchcard/data"
+	"github.com/djlauk/punchcard/report"
 	"github.com/spf13/cobra"
 )
 
@@ -36,7 +37,7 @@ at the right time: punchcard work stop -t %sTHH:MM
 // startedOnEarlierDay reports whether start is on an earlier (local) day
 // than now.
 func startedOnEarlierDay(start, now time.Time) bool {
-	return startOfDay(start).Before(startOfDay(now))
+	return report.StartOfDay(start).Before(report.StartOfDay(now))
 }
 
 // PrintStatus will print the currently (incomplete)

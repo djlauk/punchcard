@@ -8,7 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/djlauk/punchcard/data"
+	"github.com/djlauk/punchcard/report"
+	"github.com/djlauk/punchcard/templates"
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 )
@@ -31,11 +32,11 @@ check fails, nothing is added.`,
 		if err != nil {
 			return err
 		}
-		template, err := findTemplate(viper.GetViper(), args[0])
+		template, err := templates.Find(viper.GetViper(), args[0])
 		if err != nil {
 			return err
 		}
-		entries, err := templateEntries(template, start, end)
+		entries, err := templates.Expand(template, start, end)
 		if err != nil {
 			return fmt.Errorf("template %s: %w", args[0], err)
 		}
@@ -51,7 +52,7 @@ check fails, nothing is added.`,
 		if err != nil {
 			return err
 		}
-		if err := addTemplateEntries(pcd, entries); err != nil {
+		if err := templates.Add(pcd, entries); err != nil {
 			return err
 		}
 		printEntryHeader()
@@ -85,46 +86,17 @@ func templateRange(cmd *cobra.Command) (time.Time, time.Time, error) {
 		if err != nil {
 			return time.Time{}, time.Time{}, err
 		}
-		day = startOfDay(day)
+		day = report.StartOfDay(day)
 		return day, day.AddDate(0, 0, 1), nil
 	case period != "":
-		return periodRange(period, time.Now())
+		return report.Period(period, time.Now())
 	}
 	return time.Time{}, time.Time{}, fmt.Errorf("give the day with --date, or the period with --period")
-}
-
-// addTemplateEntries adds entries to pcd, with the same checks as entries
-// added by hand, and sets their ids. Errors name the entry that failed.
-//
-// All entries are checked before any is added, so nothing is added if one
-// fails.
-func addTemplateEntries(pcd *data.PunchcardData, entries []data.WorkLogEntry) error {
-	describe := func(e data.WorkLogEntry) string {
-		return fmt.Sprintf("%s %q", e.Start.Local().Format(DateTimeFmtHHMM), e.Message)
-	}
-	if overlaps := data.FindOverlaps(entries); len(overlaps) > 0 {
-		o := overlaps[0]
-		return fmt.Errorf("template entries overlap each other: %s and %s", describe(entries[o.First]), describe(entries[o.Second]))
-	}
-	for _, e := range entries {
-		if err := data.CheckEntry(&e, pcd.Projects); err != nil {
-			return fmt.Errorf("%s: %w", describe(e), err)
-		}
-		if err := pcd.CheckOverlap(&e); err != nil {
-			return fmt.Errorf("%s: %w", describe(e), err)
-		}
-	}
-	for i := range entries {
-		if err := pcd.AddEntry(&entries[i]); err != nil {
-			return fmt.Errorf("%s: %w", describe(entries[i]), err)
-		}
-	}
-	return nil
 }
 
 func init() {
 	templateCmd.AddCommand(templateApplyCmd)
 	templateApplyCmd.Flags().String("date", "", "Day to fill in: today, yesterday, tomorrow or YYYY-MM-DD")
-	templateApplyCmd.Flags().String("period", "", "Period to fill in: "+strings.Join(reportPeriods, ", "))
+	templateApplyCmd.Flags().String("period", "", "Period to fill in: "+strings.Join(report.Periods, ", "))
 	templateApplyCmd.Flags().Bool("dry-run", false, "Show the entries that would be added, without saving them")
 }

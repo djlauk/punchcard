@@ -9,18 +9,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/djlauk/punchcard/report"
 	"github.com/spf13/viper"
 )
 
-var startOfToday = startOfDay(time.Now())
-
-func TestStartOfDay(t *testing.T) {
-	val := startOfDay(time.Date(2020, 3, 24, 9, 10, 11, 12, time.Local))
-	expected := time.Date(2020, 3, 24, 0, 0, 0, 0, time.Local)
-	if !val.Equal(expected) {
-		t.Errorf("val incorrect, expected %v, got %v", expected, val)
-	}
-}
+var startOfToday = report.StartOfDay(time.Now())
 
 func TestParseTimeUnderstandsNow(t *testing.T) {
 	val := mustParseTime(t, "now")

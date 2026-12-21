@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/djlauk/punchcard/data"
+	"github.com/djlauk/punchcard/report"
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 )
@@ -96,14 +97,9 @@ func writeData(pcd *data.PunchcardData) error {
 	return nil
 }
 
-func startOfDay(t time.Time) time.Time {
-	y, m, d := t.Local().Date()
-	return time.Date(y, m, d, 0, 0, 0, 0, time.Local)
-}
-
 func parseTime(s string) (time.Time, error) {
 	// Times are stored exactly (to the second). Rounding is applied when
-	// reporting, see roundEntries.
+	// reporting, see report.Round.
 	if s == "now" {
 		return time.Now().Local().Truncate(time.Second), nil
 	}
@@ -137,7 +133,7 @@ func parseTime(s string) (time.Time, error) {
 // away from now. Adding multiples of 24 hours instead would go wrong near
 // midnight on days with a daylight saving time change (23 or 25 hours).
 func relativeDay(now time.Time, days int) time.Time {
-	return startOfDay(now).AddDate(0, 0, days)
+	return report.StartOfDay(now).AddDate(0, 0, days)
 }
 
 func parseDate(s string) (time.Time, error) {
@@ -145,7 +141,7 @@ func parseDate(s string) (time.Time, error) {
 		return time.Now().Local(), nil
 	}
 	if s == "today" {
-		return startOfDay(time.Now().Local()), nil
+		return report.StartOfDay(time.Now().Local()), nil
 	}
 	if s == "tomorrow" {
 		return relativeDay(time.Now(), 1), nil
@@ -163,32 +159,7 @@ func parseDate(s string) (time.Time, error) {
 // roundingStep returns the duration configured in report.roundTo,
 // or 0 if rounding is not configured.
 func roundingStep() (time.Duration, error) {
-	s := viper.GetString("report.roundTo")
-	if s == "" {
-		return 0, nil
-	}
-	step, err := time.ParseDuration(s)
-	if err != nil || step < 0 {
-		return 0, fmt.Errorf("invalid report.roundTo %q in config: use a duration like 15m", s)
-	}
-	return step, nil
-}
-
-// roundEntries returns a copy of entries with start and end rounded to the
-// nearest multiple of step. Rounding the boundaries (not the durations)
-// keeps adjacent entries adjacent, so no time is counted twice.
-// A step of 0 returns the entries unchanged.
-func roundEntries(entries data.WorkLog, step time.Duration) data.WorkLog {
-	if step <= 0 {
-		return entries
-	}
-	rounded := make(data.WorkLog, len(entries))
-	for i, e := range entries {
-		e.Start = e.Start.Round(step)
-		e.End = e.End.Round(step)
-		rounded[i] = e
-	}
-	return rounded
+	return report.ParseRoundTo(viper.GetString("report.roundTo"))
 }
 
 // reportEntries returns the entries to report on: rounded as configured,
@@ -205,7 +176,7 @@ func reportEntries(cmd *cobra.Command, entries data.WorkLog) (data.WorkLog, erro
 	if err != nil {
 		return nil, err
 	}
-	return roundEntries(entries, step), nil
+	return report.Round(entries, step), nil
 }
 
 func formatDate(t *time.Time) string {

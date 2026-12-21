@@ -16,44 +16,6 @@ func at(hour, minute, second int) time.Time {
 	return time.Date(2020, 3, 24, hour, minute, second, 0, time.Local)
 }
 
-func TestRoundEntriesRoundsBoundaries(t *testing.T) {
-	entries := data.WorkLog{
-		{Project: "a", Start: at(9, 2, 0), End: at(10, 7, 0)},
-		{Project: "b", Start: at(10, 7, 0), End: at(10, 8, 0)},
-		{Project: "c", Start: at(10, 8, 0), End: at(11, 53, 0)},
-	}
-	rounded := roundEntries(entries, 15*time.Minute)
-
-	expected := [][2]time.Time{
-		{at(9, 0, 0), at(10, 0, 0)},
-		{at(10, 0, 0), at(10, 15, 0)},
-		{at(10, 15, 0), at(12, 0, 0)},
-	}
-	for i, e := range rounded {
-		if !e.Start.Equal(expected[i][0]) || !e.End.Equal(expected[i][1]) {
-			t.Errorf("entry %d incorrect, expected %v - %v, got %v - %v", i, expected[i][0], expected[i][1], e.Start, e.End)
-		}
-	}
-	// Adjacent entries stay adjacent, so no time is counted twice.
-	for i := 1; i < len(rounded); i++ {
-		if !rounded[i-1].End.Equal(rounded[i].Start) {
-			t.Errorf("entries %d and %d are no longer adjacent", i-1, i)
-		}
-	}
-	// The stored entries are not modified.
-	if !entries[0].Start.Equal(at(9, 2, 0)) {
-		t.Errorf("roundEntries modified its input")
-	}
-}
-
-func TestRoundEntriesWithoutStep(t *testing.T) {
-	entries := data.WorkLog{{Project: "a", Start: at(9, 2, 3), End: at(10, 7, 8)}}
-	rounded := roundEntries(entries, 0)
-	if rounded[0] != entries[0] {
-		t.Errorf("expected entries unchanged, got %v", rounded[0])
-	}
-}
-
 func TestRoundingStep(t *testing.T) {
 	defer viper.Set("report.roundTo", nil)
 	valid := map[string]time.Duration{"": 0, "15m": 15 * time.Minute, "6m": 6 * time.Minute, "0s": 0}

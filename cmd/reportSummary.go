@@ -5,19 +5,12 @@ package cmd
 
 import (
 	"fmt"
-	"sort"
 	"time"
 
-	"github.com/djlauk/punchcard/data"
+	"github.com/djlauk/punchcard/report"
 	"github.com/spf13/cobra"
 )
 
-type summaryEntry struct {
-	Project *data.Project
-	Hours   float64
-}
-
-// reportSummaryCmd represents the reportSummary command
 var reportSummaryCmd = &cobra.Command{
 	Use:   "summary",
 	Short: "Print sum of hours per project and grand total",
@@ -35,60 +28,27 @@ var reportSummaryCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
-		summaryEntries := make(map[string]summaryEntry, 0)
-		for name := range pcd.Projects {
-			p := pcd.Projects[name]
-			summaryEntries[name] = summaryEntry{
-				Project: &p,
-				Hours:   0,
-			}
+		summary, err := report.Summarize(pcd.Projects, report.InRange(entries, start, end))
+		if err != nil {
+			return err
 		}
-		for _, entry := range entries {
-			if entry.Start.Before(start) || entry.Start.Equal(end) || entry.Start.After(end) {
-				continue
-			}
-			s, ok := summaryEntries[entry.Project]
-			if !ok {
-				return fmt.Errorf("inconsistent data: work log refers to unknown project %s", entry.Project)
-			}
-			s.Hours += entry.End.Local().Sub(entry.Start.Local()).Hours()
-			summaryEntries[entry.Project] = s
-		}
-		printSummary(&start, &end, summaryEntries)
+		printSummary(&start, &end, summary)
 		return nil
 	},
 }
 
-func printSummary(start *time.Time, end *time.Time, entries map[string]summaryEntry) {
+func printSummary(start *time.Time, end *time.Time, summary report.Summary) {
 	fmt.Printf("SUMMARY FOR %s - %s\n\n", formatDate(start), formatDate(end))
 	fmt.Println(`"Project";"Reference";"Hours";"% total"`)
-	grandTotal := 0.0
-	for _, entry := range entries {
-		grandTotal += entry.Hours
-	}
-	keys := make([]string, 0, len(entries))
-	for k := range entries {
-		keys = append(keys, k)
-	}
-	sort.Strings(keys)
-	for _, k := range keys {
-		entry := entries[k]
+	for _, p := range summary.Projects {
 		fmt.Println(csvRow(
-			entry.Project.Name,
-			entry.Project.Reference,
-			fmt.Sprintf("%.2f", entry.Hours),
-			fmt.Sprintf("%.1f", percentOf(entry.Hours, grandTotal)),
+			p.Project.Name,
+			p.Project.Reference,
+			fmt.Sprintf("%.2f", p.Hours),
+			fmt.Sprintf("%.1f", p.Percent),
 		))
 	}
-	fmt.Printf("\nTOTAL: %.2fh\n", grandTotal)
-}
-
-// percentOf returns part as a percentage of total, or 0 if total is 0.
-func percentOf(part float64, total float64) float64 {
-	if total == 0 {
-		return 0
-	}
-	return part * 100.0 / total
+	fmt.Printf("\nTOTAL: %.2fh\n", summary.Total)
 }
 
 func init() {

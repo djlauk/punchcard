@@ -7,6 +7,7 @@ import (
 	"fmt"
 
 	"github.com/djlauk/punchcard/data"
+	"github.com/djlauk/punchcard/report"
 	"github.com/spf13/cobra"
 )
 
@@ -49,10 +50,7 @@ var reportListCmd = &cobra.Command{
 				printEntry(&entry)
 			}
 		} else {
-			for _, entry := range entries {
-				if entry.Start.Before(start) || entry.Start.Equal(end) || entry.Start.After(end) {
-					continue
-				}
+			for _, entry := range report.InRange(entries, start, end) {
 				printEntry(&entry)
 			}
 		}

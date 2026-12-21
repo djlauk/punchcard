@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/djlauk/punchcard/report"
 	"github.com/spf13/cobra"
 )
 
@@ -33,12 +34,9 @@ func init() {
 	// reportCmd.Flags().BoolP("toggle", "t", false, "Help message for toggle")
 }
 
-// reportPeriods are the values of the --period flag, see periodRange.
-var reportPeriods = []string{"today", "yesterday", "this-week", "last-week", "this-month", "last-month"}
-
 // addPeriodFlag adds the --period flag to a report command.
 func addPeriodFlag(cmd *cobra.Command) {
-	cmd.Flags().String("period", "", "Report a period instead of --start and --end: "+strings.Join(reportPeriods, ", "))
+	cmd.Flags().String("period", "", "Report a period instead of --start and --end: "+strings.Join(report.Periods, ", "))
 }
 
 // reportRange returns the start (inclusive) and end (exclusive) of the
@@ -52,7 +50,7 @@ func reportRange(cmd *cobra.Command) (time.Time, time.Time, error) {
 		if cmd.Flags().Changed("start") || cmd.Flags().Changed("end") {
 			return time.Time{}, time.Time{}, fmt.Errorf("use either --period or --start and --end, not both")
 		}
-		return periodRange(period, time.Now())
+		return report.Period(period, time.Now())
 	}
 	strStart, err := cmd.Flags().GetString("start")
 	if err != nil {
@@ -71,27 +69,4 @@ func reportRange(cmd *cobra.Command) (time.Time, time.Time, error) {
 		return time.Time{}, time.Time{}, err
 	}
 	return start, end, nil
-}
-
-// periodRange returns the start (inclusive) and end (exclusive) of a named
-// period relative to now. Weeks start on Monday.
-func periodRange(period string, now time.Time) (time.Time, time.Time, error) {
-	today := startOfDay(now)
-	monday := today.AddDate(0, 0, -((int(today.Weekday()) + 6) % 7))
-	firstOfMonth := time.Date(today.Year(), today.Month(), 1, 0, 0, 0, 0, time.Local)
-	switch period {
-	case "today":
-		return today, today.AddDate(0, 0, 1), nil
-	case "yesterday":
-		return today.AddDate(0, 0, -1), today, nil
-	case "this-week":
-		return monday, monday.AddDate(0, 0, 7), nil
-	case "last-week":
-		return monday.AddDate(0, 0, -7), monday, nil
-	case "this-month":
-		return firstOfMonth, firstOfMonth.AddDate(0, 1, 0), nil
-	case "last-month":
-		return firstOfMonth.AddDate(0, -1, 0), firstOfMonth, nil
-	}
-	return time.Time{}, time.Time{}, fmt.Errorf("invalid period %q: use one of %s", period, strings.Join(reportPeriods, ", "))
 }
