@@ -46,11 +46,22 @@ punchcard examples
 
 Some short information on how to keep this going. (Because I tend to forget these things.)
 
+### Building
+
+You need [Go](https://go.dev/) and [Node.js](https://nodejs.org/) (LTS, with npm).
+The web view (`web/`, Svelte) is built first and embedded into the binary, so plain `go build` or `go test` fail until it has been built once.
+[Task](https://taskfile.dev/) runs the steps; it is pinned in `go.mod`, nothing to install:
+
+-   `go tool task setup`: install the frontend dependencies
+-   `go tool task build`: build the frontend, then the binary
+-   `go tool task check`: all checks: Go vet and tests, frontend typecheck, lint and tests
+-   `go tool task`: list all tasks
+
 ### Contributing
 
 1.  Create an issue.
 1.  Fork the repository.
-1.  Run tests (all should be OK): `go test ./...`
+1.  Run the checks (all should be OK): `go tool task check`
 1.  Write tests.
 1.  Run tests (some should fail).
 1.  Implement fix / feature.

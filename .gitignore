@@ -4,3 +4,9 @@
 
 # Release binaries built by .github/workflows/release.yml
 /dist/
+
+# Frontend build, embedded by the webui package
+/webui/dist/
+
+# Task's checksums of sources (skips unchanged builds)
+/.task/

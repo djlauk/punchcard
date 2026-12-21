@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 # Run all tests and checks on every push, and weekly to catch newly
-# published vulnerabilities. If they fail, open an issue, or comment on the
+# published vulnerabilities (the weekly run also audits the frontend
+# dependencies). If they fail, open an issue, or comment on the
 # open one for the same branch.
 name: Checks
 
@@ -25,6 +26,29 @@ jobs:
         with:
           go-version-file: go.mod
           check-latest: true
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm --prefix web ci
+
+      - name: Check the frontend
+        run: |
+          npm --prefix web run check
+          npm --prefix web run lint
+          npm --prefix web run test
+
+      # go:embed needs the frontend build before the Go steps.
+      - name: Build the frontend
+        run: npm --prefix web run build
+
+      - name: Check the frontend dependencies for known vulnerabilities
+        if: github.event_name == 'schedule'
+        run: npm --prefix web audit
 
       - name: Vet
         run: go vet ./...

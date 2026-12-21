@@ -9,7 +9,7 @@
 # Same steps as scripts/release.ps1; keep the two in sync.
 #
 # Usage: scripts/release.sh X.Y.Z   (suggestion: git cliff --bumped-version)
-# Needs: git, go, git-cliff.
+# Needs: git, go, Node.js with npm, git-cliff.
 
 set -euo pipefail
 
@@ -28,8 +28,7 @@ cd "$(git rev-parse --show-toplevel)"
 command -v git-cliff >/dev/null || die "git-cliff not found (https://git-cliff.org/docs/installation)"
 
 # Make sure the release passes the checks before it gets a tag.
-go vet ./...
-go test ./...
+go tool task check
 go run golang.org/x/vuln/cmd/govulncheck@latest ./...
 
 # The changelog files the unreleased commits under the new tag, which

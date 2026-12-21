@@ -8,7 +8,7 @@
 # Same steps as scripts/release.sh; keep the two in sync.
 #
 # Usage: pwsh scripts/release.ps1 X.Y.Z   (suggestion: git cliff --bumped-version)
-# Needs: git, go, git-cliff (winget install git-cliff).
+# Needs: git, go, Node.js with npm, git-cliff (winget install git-cliff).
 
 param(
     [Parameter(Mandatory)][string]$Version
@@ -34,8 +34,7 @@ try {
     }
 
     # Make sure the release passes the checks before it gets a tag.
-    go vet ./...
-    go test ./...
+    go tool task check
     go run golang.org/x/vuln/cmd/govulncheck@latest ./...
 
     # The changelog files the unreleased commits under the new tag, which
