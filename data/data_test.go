@@ -31,9 +31,10 @@ var expectedProjects = map[string]Project{
 // depend on the time zone of the machine running them.
 var cest = time.FixedZone("CEST", 2*60*60)
 
-// sameEntry compares entries, with times compared as instants: the same
-// instant may carry a different time.Location after parsing.
-func sameEntry(a, b WorkLogEntry) bool {
+// sameValues compares entries without their ids, with times compared as
+// instants: the same instant may carry a different time.Location after
+// parsing.
+func sameValues(a, b WorkLogEntry) bool {
 	return a.Start.Equal(b.Start) && a.End.Equal(b.End) &&
 		a.Project == b.Project && a.Message == b.Message && a.Reference == b.Reference
 }
@@ -116,7 +117,7 @@ func TestReadData(t *testing.T) {
 		t.Errorf("len(pcd.Entries) incorrect, got %v, want %v", len(pcd.Entries), len(expectedWorkLogEntries))
 	}
 	for i := 0; i < len(pcd.Entries); i++ {
-		if !sameEntry(pcd.Entries[i], expectedWorkLogEntries[i]) {
+		if !sameValues(pcd.Entries[i], expectedWorkLogEntries[i]) {
 			t.Errorf("pcd.Entries[%d] incorrect, got %v, want %v", i, pcd.Entries[i], expectedWorkLogEntries[i])
 		}
 	}
@@ -186,7 +187,7 @@ func TestWriteDataReadDataRoundTrip(t *testing.T) {
 	for i := 0; i < len(pcd.Entries); i++ {
 		e := pcd.Entries[i]
 		expected := expectedWorkLogEntries[i]
-		if !sameEntry(e, expected) {
+		if !sameValues(e, expected) {
 			t.Errorf("pcd.Entries[%d] incorrect, got %v, want %v", i, e, expected)
 		}
 	}

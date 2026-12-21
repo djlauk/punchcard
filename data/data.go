@@ -4,6 +4,7 @@
 package data
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -58,15 +59,88 @@ func (pcd *PunchcardData) nextID() int {
 	return highest + 1
 }
 
-// insertEntry gives entry a new id and inserts it into Entries, keeping them
-// sorted by start. An entry with the same start as existing ones goes after
-// them.
+// insertEntry gives entry a new id and inserts it into Entries.
 func (pcd *PunchcardData) insertEntry(entry *WorkLogEntry) {
 	entry.ID = pcd.nextID()
+	pcd.insertSorted(*entry)
+}
+
+// insertSorted inserts entry into Entries, keeping them sorted by start. An
+// entry with the same start as existing ones goes after them.
+func (pcd *PunchcardData) insertSorted(entry WorkLogEntry) {
 	i := sort.Search(len(pcd.Entries), func(i int) bool {
 		return pcd.Entries[i].Start.After(entry.Start)
 	})
-	pcd.Entries = slices.Insert(pcd.Entries, i, *entry)
+	pcd.Entries = slices.Insert(pcd.Entries, i, entry)
+}
+
+// ErrEntryNotFound is returned when there is no entry with the given id.
+var ErrEntryNotFound = errors.New("entry not found")
+
+// ErrEntryChanged is returned when an entry to update or delete is not as
+// the caller saw it: it was changed in the meantime.
+var ErrEntryChanged = errors.New("entry was changed in the meantime: reload and try again")
+
+// sameEntry reports whether a and b have the same id and values.
+func sameEntry(a, b *WorkLogEntry) bool {
+	return a.ID == b.ID && a.Start.Equal(b.Start) && a.End.Equal(b.End) &&
+		a.Project == b.Project && a.Message == b.Message && a.Reference == b.Reference
+}
+
+// findUnchanged returns the index of the entry with old's id, if it is
+// still the same as old.
+func (pcd *PunchcardData) findUnchanged(old *WorkLogEntry) (int, error) {
+	for i := range pcd.Entries {
+		if pcd.Entries[i].ID != old.ID {
+			continue
+		}
+		if !sameEntry(&pcd.Entries[i], old) {
+			return -1, fmt.Errorf("entry %d: %w", old.ID, ErrEntryChanged)
+		}
+		return i, nil
+	}
+	return -1, fmt.Errorf("entry %d: %w", old.ID, ErrEntryNotFound)
+}
+
+// UpdateEntry replaces a saved entry. old is the entry as the caller saw it,
+// updated holds the new values; the id stays the same. The checks are those
+// of AddEntry, except that an entry of a closed project can still be
+// changed, as long as its project stays the same.
+//
+// Errors: ErrEntryNotFound, ErrEntryChanged if the saved entry is no longer
+// the same as old, the errors of the checks, and *OverlapError.
+func (pcd *PunchcardData) UpdateEntry(old, updated *WorkLogEntry) error {
+	i, err := pcd.findUnchanged(old)
+	if err != nil {
+		return err
+	}
+	changed := *updated
+	changed.ID = old.ID
+	if err := checkEntry(&changed, pcd.Projects, changed.Project == old.Project); err != nil {
+		return err
+	}
+	if changed.End.IsZero() {
+		return fmt.Errorf("end must not be empty")
+	}
+	if err := pcd.checkOverlap(&changed, old.ID, true); err != nil {
+		return err
+	}
+	pcd.Entries = slices.Delete(pcd.Entries, i, i+1)
+	pcd.insertSorted(changed)
+	return nil
+}
+
+// DeleteEntry deletes a saved entry. old is the entry as the caller saw it.
+//
+// Errors: ErrEntryNotFound, and ErrEntryChanged if the saved entry is no
+// longer the same as old.
+func (pcd *PunchcardData) DeleteEntry(old *WorkLogEntry) error {
+	i, err := pcd.findUnchanged(old)
+	if err != nil {
+		return err
+	}
+	pcd.Entries = slices.Delete(pcd.Entries, i, i+1)
+	return nil
 }
 
 // AddProject adds a Project to the data
@@ -108,7 +182,10 @@ func (pcd *PunchcardData) AddEntry(entry *WorkLogEntry) error {
 	if err := CheckEntry(entry, pcd.Projects); err != nil {
 		return err
 	}
-	if err := pcd.checkOverlap(entry, true); err != nil {
+	if entry.End.IsZero() {
+		return fmt.Errorf("end must not be empty")
+	}
+	if err := pcd.checkOverlap(entry, 0, true); err != nil {
 		return err
 	}
 	pcd.insertEntry(entry)
@@ -123,7 +200,7 @@ func (pcd *PunchcardData) SetCurrent(entry *WorkLogEntry) error {
 	if pcd.Current != nil {
 		return fmt.Errorf("already working on something")
 	}
-	if err := pcd.checkOverlap(entry, false); err != nil {
+	if err := pcd.checkOverlap(entry, 0, false); err != nil {
 		return err
 	}
 	pcd.Current = entry
@@ -143,7 +220,7 @@ func (pcd *PunchcardData) FinishCurrent(t time.Time) error {
 		return err
 	}
 	// Current is the entry being finished, so don't check against it.
-	if err := pcd.checkOverlap(&finished, false); err != nil {
+	if err := pcd.checkOverlap(&finished, 0, false); err != nil {
 		return err
 	}
 	pcd.insertEntry(&finished)
@@ -188,13 +265,17 @@ func overlaps(a, b *WorkLogEntry) bool {
 // CheckOverlap returns an *OverlapError if entry overlaps an entry in
 // Entries or the running entry, without adding it.
 func (pcd *PunchcardData) CheckOverlap(entry *WorkLogEntry) error {
-	return pcd.checkOverlap(entry, true)
+	return pcd.checkOverlap(entry, 0, true)
 }
 
 // checkOverlap returns an *OverlapError if entry overlaps any entry in
-// Entries or, if includeCurrent is set, the running entry.
-func (pcd *PunchcardData) checkOverlap(entry *WorkLogEntry, includeCurrent bool) error {
+// Entries except the one with skipID (if not 0) or, if includeCurrent is
+// set, the running entry.
+func (pcd *PunchcardData) checkOverlap(entry *WorkLogEntry, skipID int, includeCurrent bool) error {
 	for i := range pcd.Entries {
+		if skipID != 0 && pcd.Entries[i].ID == skipID {
+			continue
+		}
 		if overlaps(entry, &pcd.Entries[i]) {
 			return &OverlapError{Entry: pcd.Entries[i]}
 		}
@@ -368,11 +449,17 @@ func WriteData(path string, pcd *PunchcardData) error {
 
 // CheckEntry validates a WorkLogEntry
 func CheckEntry(w *WorkLogEntry, projects ProjectMap) error {
+	return checkEntry(w, projects, false)
+}
+
+// checkEntry validates a WorkLogEntry. If allowClosed is set, its project
+// may be closed.
+func checkEntry(w *WorkLogEntry, projects ProjectMap, allowClosed bool) error {
 	p, ok := projects[w.Project]
 	if !ok {
 		return fmt.Errorf("project not found: %s", w.Project)
 	}
-	if p.Closed {
+	if p.Closed && !allowClosed {
 		return fmt.Errorf("project is closed: %s", w.Project)
 	}
 	if w.Message == "" {
