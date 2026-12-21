@@ -2,7 +2,7 @@
 
 Goal: `punchcard web` opens a page that covers the daily routine: see
 what's running, start, stop, switch and resume work, and see today's
-entries. Release 0.6.0.
+entries.
 
 Already done: the shared `report` and `templates` packages, entry ids, and
 updating and deleting entries in `data`.
@@ -57,15 +57,24 @@ websites (`http.CrossOriginProtection`).
 
 ### API
 
-JSON under `/api`. Times as RFC 3339 with offset. Errors:
+JSON under `/api`, in RPC style over HTTP, with queries and commands
+separated:
+
+- Queries are `GET` requests, named after what a page shows, with
+  parameters in the query string (later e.g. `GET /api/entries?period=last-week`).
+- Commands are `POST /api/<operation>`, named after the operation, with
+  the input as JSON. Each one either happens completely or not at all.
+
+Times as RFC 3339 with offset. Errors:
 `{"error": "message in plain language", "code": "..."}` with a fitting
 status (400 invalid input, 404 not found, 409 conflict).
 
-| Method and path                | Does                                                     |
-|--------------------------------|----------------------------------------------------------|
-| `GET /api/now`                 | Running entry, open projects, recent entries, today's entries and total |
-| `POST /api/now/start`          | Start work: project, description, reference, optional start time |
-| `POST /api/now/stop`           | Stop the running entry, optional end time                |
+| Method and path    | Does                                                         |
+|--------------------|--------------------------------------------------------------|
+| `GET /api/now`     | Running entry, open projects, recent entries, today's entries and total |
+| `GET /api/events`  | Live updates, see below                                      |
+| `POST /api/start`  | Start work: project, description, reference, optional start time |
+| `POST /api/stop`   | Stop the running entry, optional end time                    |
 
 - Start while something is running switches: the running entry ends when
   the new one starts.
@@ -77,10 +86,28 @@ status (400 invalid input, 404 not found, 409 conflict).
 - Recent entries: the last 8 different combinations of project,
   description and reference, newest first, only of open projects.
 
+### Live updates
+
+The server watches the data file, and tells the open pages when it has
+changed, whether by the web view, the command line or an editor. The pages
+then load again what they show.
+
+- `GET /api/events` is a Server-Sent Events stream. It sends a `changed`
+  event after each change of the data file; the event carries no data.
+- The watch is on the data file's directory, filtered by file name: saving
+  replaces the file, which would end a watch on the file itself. Symlinks
+  are resolved first, as when saving.
+- Events within 100 ms are combined into one, as one save can cause
+  several.
+- Ctrl+C closes the open streams, so the server stops right away.
+- `fsnotify` becomes a direct dependency (it is already used by viper).
+
 ### Tests
 
 Handler tests with `httptest`, on a temporary data file: each endpoint,
-the error cases, and the protection.
+the error cases, and the protection. For the live updates: a change saved
+by the server and one written from outside each give exactly one
+`changed` event.
 
 ## 3. The Now page
 
@@ -107,8 +134,10 @@ Layout, top to bottom, in one column (at most about 40 rem wide, centred):
 
 Behaviour:
 
-- After each action, and when the window gets focus again, the page loads
-  the current state. While open, it refreshes every minute.
+- The page loads the current state when it opens, after each `changed`
+  event, and each time the event stream (re)connects. Reconnecting covers
+  events missed while the connection was down, e.g. after sleep, and
+  drives that don't report changes.
 - Errors show above the form that caused them, in plain language; the
   input stays, so it can be corrected.
 - No projects yet: "There are no projects yet. Create one on the command

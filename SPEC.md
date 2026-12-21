@@ -61,8 +61,8 @@ line, to record their work, correct entries and see reports.
 ## Data and safety
 
 - The data file stays the only storage. The server reads it fresh for each
-  request and saves it atomically, so changes from the terminal show up
-  after reloading (or when the window gets focus again).
+  request and saves it atomically. It watches the file, so changes from
+  the terminal show up in open pages right away.
 - Entries are identified by their id. Changes send the entry as the page
   showed it; if it has changed since, the change is refused.
 - The config file (and so the templates) is read-only in the web view.
@@ -71,23 +71,24 @@ line, to record their work, correct entries and see reports.
 
 ## Pages
 
-| Page      | Purpose                                                          | Milestone |
-|-----------|------------------------------------------------------------------|-----------|
-| Now       | What's running; start, stop, switch, resume; today's entries     | 1         |
-| Entries   | Entries of a period; add, correct, delete; clashes highlighted   | 2         |
-| Reports   | Summary and daily totals of a period; rounded or exact; download | 3         |
-| Projects  | List, add, rename, close, reopen                                 | 4         |
-| Templates | Apply a template to a day or period, with a preview              | 4         |
+| Page      | Purpose                                                                                      | Milestone |
+|-----------|----------------------------------------------------------------------------------------------|-----------|
+| Now       | What's running; start, stop, switch, resume; today's entries                                 | 1         |
+| Entries   | Entries of a period; add, correct, delete; clashes highlighted                               | 2         |
+| Calendar  | Same as 'Entries', but as a weekly calendar (1st day of week configurable; default = Monday) | 3         |
+| Reports   | Summary and daily totals of a period; rounded or exact; download                             | 4         |
+| Projects  | List, add, rename, close, reopen                                                             | 5         |
+| Templates | Apply a template to a day or period, with a preview                                          | 5         |
 
 ## Milestones
 
-Each milestone ends with a release. The details are in
-`docs/milestone-NN.md`, written before the milestone starts.
+The details are in `docs/milestone-NN.md`, written before the milestone starts.
 
-1. **Foundation and Now** (0.6.0): build setup, server, the Now page.
-2. **Entries** (0.7.0)
-3. **Reports** (0.8.0)
-4. **Projects and templates** (0.9.0)
+1. **Foundation and Now**: build setup, server, the Now page.
+2. **Entries**
+3. **Calendar**
+4. **Reports**
+5. **Projects and templates**
 
 ## Out of scope
 
