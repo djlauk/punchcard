@@ -55,6 +55,7 @@ The web view (`web/`, Svelte) is built first and embedded into the binary, so pl
 -   `go tool task setup`: install the frontend dependencies
 -   `go tool task build`: build the frontend, then the binary
 -   `go tool task check`: all checks: Go vet and tests, frontend typecheck, lint and tests
+-   `go tool task dev`: the web view server and the Vite dev server side by side, at http://127.0.0.1:5173/ (with your normal config file; for test data: `go tool task dev -- --config test.yaml`)
 -   `go tool task`: list all tasks
 
 ### Contributing

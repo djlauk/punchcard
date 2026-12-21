@@ -71,7 +71,7 @@ status (400 invalid input, 404 not found, 409 conflict).
 
 | Method and path    | Does                                                         |
 |--------------------|--------------------------------------------------------------|
-| `GET /api/now`     | Running entry, open projects, recent entries, today's entries and total |
+| `GET /api/now`     | Running entry, open projects, recent entries, today's entries (the page adds up the total, with the running time) |
 | `GET /api/events`  | Live updates, see below                                      |
 | `POST /api/start`  | Start work: project, description, reference, optional start time |
 | `POST /api/stop`   | Stop the running entry, optional end time                    |
@@ -93,7 +93,8 @@ changed, whether by the web view, the command line or an editor. The pages
 then load again what they show.
 
 - `GET /api/events` is a Server-Sent Events stream. It sends a `changed`
-  event after each change of the data file; the event carries no data.
+  event after each change of the data file. Its data is just `changed`
+  (browsers ignore events without data).
 - The watch is on the data file's directory, filtered by file name: saving
   replaces the file, which would end a watch on the file itself. Symlinks
   are resolved first, as when saving.
