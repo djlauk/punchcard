@@ -75,7 +75,7 @@ line, to record their work, correct entries and see reports.
 |-----------|----------------------------------------------------------------------------------------------|-----------|
 | Now       | What's running; start, stop, switch, resume; today's entries                                 | 1         |
 | Entries   | Entries of a period; add, correct, delete; clashes highlighted                               | 2         |
-| Calendar  | Same as 'Entries', but as a weekly calendar (1st day of week configurable; default = Monday) | 3         |
+| Calendar  | Same as 'Entries', but as a weekly calendar (weeks start on Monday, as in the CLI)           | 3         |
 | Reports   | Summary and daily totals of a period; rounded or exact; download                             | 4         |
 | Projects  | List, add, rename, close, reopen                                                             | 5         |
 | Templates | Apply a template to a day or period, with a preview                                          | 5         |
