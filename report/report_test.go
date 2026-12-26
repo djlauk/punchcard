@@ -73,6 +73,46 @@ func TestPeriod(t *testing.T) {
 	}
 }
 
+func TestPeriodOf(t *testing.T) {
+	zurich, err := time.LoadLocation("Europe/Zurich")
+	if err != nil {
+		t.Fatal(err)
+	}
+	saved := time.Local
+	time.Local = zurich
+	defer func() { time.Local = saved }()
+
+	day := func(y int, m time.Month, d int) time.Time { return time.Date(y, m, d, 0, 0, 0, 0, zurich) }
+	cases := []struct {
+		kind       string
+		t          time.Time
+		start, end time.Time
+	}{
+		{Day, time.Date(2026, 12, 21, 23, 59, 0, 0, zurich), day(2026, 12, 21), day(2026, 12, 22)},
+		// The day with the daylight saving time change: 25 hours.
+		{Day, time.Date(2026, 10, 25, 12, 0, 0, 0, zurich), day(2026, 10, 25), day(2026, 10, 26)},
+		// Thursday, 31 December: the week runs into the next year.
+		{Week, day(2026, 12, 31), day(2026, 12, 28), day(2027, 1, 4)},
+		{Week, day(2026, 12, 28), day(2026, 12, 28), day(2027, 1, 4)},
+		{Week, day(2027, 1, 3), day(2026, 12, 28), day(2027, 1, 4)},
+		{Month, day(2026, 2, 28), day(2026, 2, 1), day(2026, 3, 1)},
+		{Month, day(2026, 12, 1), day(2026, 12, 1), day(2027, 1, 1)},
+	}
+	for _, c := range cases {
+		start, end, err := PeriodOf(c.kind, c.t)
+		if err != nil {
+			t.Errorf("%s of %v: unexpected error: %v", c.kind, c.t, err)
+			continue
+		}
+		if !start.Equal(c.start) || !end.Equal(c.end) {
+			t.Errorf("%s of %v: expected %v - %v, got %v - %v", c.kind, c.t, c.start, c.end, start, end)
+		}
+	}
+	if _, _, err := PeriodOf("year", day(2026, 12, 1)); err == nil {
+		t.Error("expected error for an unknown kind")
+	}
+}
+
 func at(hour, minute, second int) time.Time {
 	return time.Date(2020, 3, 24, hour, minute, second, 0, time.Local)
 }

@@ -74,6 +74,10 @@ func New(opts Options) (*Server, error) {
 	mux.HandleFunc("GET /api/time", s.handleTime)
 	mux.HandleFunc("POST /api/start", s.handleStart)
 	mux.HandleFunc("POST /api/stop", s.handleStop)
+	mux.HandleFunc("GET /api/entries", s.handleEntries)
+	mux.HandleFunc("POST /api/add", s.handleAdd)
+	mux.HandleFunc("POST /api/update", s.handleUpdate)
+	mux.HandleFunc("POST /api/delete", s.handleDelete)
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusNotFound, apiError{Error: "unknown API request", Code: "not-found"})
 	})

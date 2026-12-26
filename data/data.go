@@ -316,6 +316,38 @@ func FindOverlaps(entries WorkLog) []Overlap {
 	return result
 }
 
+// Clashes returns, for each entry with an id that overlaps others, the ids
+// of all the entries it overlaps, in the order of their start.
+func Clashes(entries WorkLog) map[int][]int {
+	order := make([]int, len(entries))
+	for i := range order {
+		order[i] = i
+	}
+	sort.SliceStable(order, func(a, b int) bool {
+		return entries[order[a]].Start.Before(entries[order[b]].Start)
+	})
+
+	// The ids come out in the order of their start: those starting earlier
+	// are added in their own, earlier turns of the outer loop, those
+	// starting later by the inner loop, in order.
+	result := make(map[int][]int)
+	for k, i := range order {
+		a := &entries[i]
+		// Sorted by start: once one starts after a ends, the rest do too.
+		for _, j := range order[k+1:] {
+			b := &entries[j]
+			if !b.Start.Before(endOrMax(a)) {
+				break
+			}
+			if overlaps(a, b) {
+				result[a.ID] = append(result[a.ID], b.ID)
+				result[b.ID] = append(result[b.ID], a.ID)
+			}
+		}
+	}
+	return result
+}
+
 // GetEntry returns the WorkLogEntry at index, or nil if index < 0 or index >= len(pcd.Entries)
 func (pcd *PunchcardData) GetEntry(id int) *WorkLogEntry {
 	for i := range pcd.Entries {

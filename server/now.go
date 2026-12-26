@@ -20,6 +20,11 @@ type projectJSON struct {
 	Name        string `json:"name"`
 	Description string `json:"description"`
 	Reference   string `json:"reference"`
+	Closed      bool   `json:"closed"`
+}
+
+func toProjectJSON(p data.Project) projectJSON {
+	return projectJSON{Name: p.Name, Description: p.Description, Reference: p.Reference, Closed: p.Closed}
 }
 
 // recentJSON is a recent combination of project, description and reference,
@@ -70,7 +75,7 @@ func openProjects(projects data.ProjectMap) []projectJSON {
 	result := []projectJSON{}
 	for _, p := range projects {
 		if !p.Closed {
-			result = append(result, projectJSON{Name: p.Name, Description: p.Description, Reference: p.Reference})
+			result = append(result, toProjectJSON(p))
 		}
 	}
 	sort.Slice(result, func(i, j int) bool { return result[i].Name < result[j].Name })

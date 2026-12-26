@@ -30,23 +30,46 @@ func StartOfDay(t time.Time) time.Time {
 // period relative to now. Weeks start on Monday.
 func Period(name string, now time.Time) (time.Time, time.Time, error) {
 	today := StartOfDay(now)
-	monday := today.AddDate(0, 0, -((int(today.Weekday()) + 6) % 7))
-	firstOfMonth := time.Date(today.Year(), today.Month(), 1, 0, 0, 0, 0, time.Local)
 	switch name {
 	case "today":
-		return today, today.AddDate(0, 0, 1), nil
+		return PeriodOf(Day, today)
 	case "yesterday":
-		return today.AddDate(0, 0, -1), today, nil
+		return PeriodOf(Day, today.AddDate(0, 0, -1))
 	case "this-week":
-		return monday, monday.AddDate(0, 0, 7), nil
+		return PeriodOf(Week, today)
 	case "last-week":
-		return monday.AddDate(0, 0, -7), monday, nil
+		return PeriodOf(Week, today.AddDate(0, 0, -7))
 	case "this-month":
-		return firstOfMonth, firstOfMonth.AddDate(0, 1, 0), nil
+		return PeriodOf(Month, today)
 	case "last-month":
-		return firstOfMonth.AddDate(0, -1, 0), firstOfMonth, nil
+		start, _, _ := PeriodOf(Month, today)
+		return PeriodOf(Month, start.AddDate(0, -1, 0))
 	}
 	return time.Time{}, time.Time{}, fmt.Errorf("invalid period %q: use one of %s", name, strings.Join(Periods, ", "))
+}
+
+// The kinds of periods known to PeriodOf.
+const (
+	Day   = "day"
+	Week  = "week"
+	Month = "month"
+)
+
+// PeriodOf returns the start (inclusive) and end (exclusive) of the day,
+// week or month that contains t. Weeks start on Monday.
+func PeriodOf(kind string, t time.Time) (time.Time, time.Time, error) {
+	day := StartOfDay(t)
+	switch kind {
+	case Day:
+		return day, day.AddDate(0, 0, 1), nil
+	case Week:
+		monday := day.AddDate(0, 0, -((int(day.Weekday()) + 6) % 7))
+		return monday, monday.AddDate(0, 0, 7), nil
+	case Month:
+		first := time.Date(day.Year(), day.Month(), 1, 0, 0, 0, 0, time.Local)
+		return first, first.AddDate(0, 1, 0), nil
+	}
+	return time.Time{}, time.Time{}, fmt.Errorf("invalid period %q: use %s, %s or %s", kind, Day, Week, Month)
 }
 
 // ParseRoundTo parses the report.roundTo setting: a duration like 15m, or
