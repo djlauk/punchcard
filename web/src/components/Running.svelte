@@ -5,8 +5,9 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
 <!-- What's running, with Stop and Stop at…. -->
 <script lang="ts">
-  import { errorMessage, stop, type Entry } from '../lib/api'
-  import { dateInput, formatDay, formatDuration, formatSince, formatTime, fromInputs, sameDay } from '../lib/format'
+  import { errorMessage, parseTime, stop, type Entry } from '../lib/api'
+  import { dateInput, formatDay, formatDuration, formatSince, formatTime, sameDay } from '../lib/format'
+  import TimeField from './TimeField.svelte'
 
   let { running, clock, onchange }: { running: Entry | null; clock: Date; onchange: () => void } = $props()
 
@@ -14,8 +15,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
   let busy = $state(false)
   // Asking for the end time, for Stop at….
   let asking = $state(false)
-  let date = $state('')
-  let time = $state('')
+  let end = $state('')
 
   const earlier = $derived(running !== null && !sameDay(running.start, clock))
 
@@ -23,9 +23,9 @@ SPDX-License-Identifier: GPL-3.0-or-later
     if (!running) {
       return
     }
-    // A forgotten entry most likely ended on the day it started.
-    date = dateInput(earlier ? running.start : clock)
-    time = earlier ? '' : formatTime(clock)
+    // A forgotten entry most likely ended on the day it started: only the
+    // time is left to fill in.
+    end = earlier ? `${dateInput(running.start)} ` : formatTime(clock)
     error = ''
     asking = true
   }
@@ -44,11 +44,13 @@ SPDX-License-Identifier: GPL-3.0-or-later
     }
   }
 
-  function stopAt(event: SubmitEvent) {
+  async function stopAt(event: SubmitEvent) {
     event.preventDefault()
-    const at = fromInputs(date, time)
-    if (!at) {
-      error = earlier ? 'Enter the day and time you stopped.' : 'Enter the time you stopped.'
+    let at: Date
+    try {
+      at = await parseTime(end.trim())
+    } catch (err) {
+      error = errorMessage(err)
       return
     }
     if (running && at <= running.start) {
@@ -80,13 +82,12 @@ SPDX-License-Identifier: GPL-3.0-or-later
       </p>
     </div>
     {#if asking}
-      <form class="row" onsubmit={stopAt}>
-        {#if earlier}
-          <label>Day <input type="date" bind:value={date} required /></label>
-        {/if}
-        <label>Stopped at <input type="time" bind:value={time} required /></label>
-        <button class="primary" disabled={busy}>Stop</button>
-        <button type="button" onclick={() => (asking = false)} disabled={busy}>Cancel</button>
+      <form class="stack ask" onsubmit={stopAt}>
+        <TimeField label="Stopped at" bind:value={end} />
+        <div class="row">
+          <button class="primary" disabled={busy}>Stop</button>
+          <button type="button" onclick={() => (asking = false)} disabled={busy}>Cancel</button>
+        </div>
       </form>
     {:else}
       <div class="row">

@@ -34,12 +34,13 @@ progress. `SPEC.md` describes the goals and the outline of the web view;
 - `data/`: the data file, entries, projects and all checks.
 - `report/`: periods, rounding, summaries, daily totals.
 - `templates/`: weekly templates from the config file.
+- `timeinput/`: days and times as typed, with short forms (`815`, `-1`).
 - `server/`: the web view's HTTP server: API, live updates, protection.
 - `web/`: the web view frontend (Svelte 5, runes only, TypeScript).
 - `webui/`: embeds the frontend build into the binary.
 
-The CLI and the web view share the logic in `data/`, `report/` and
-`templates/`, so both always give the same results.
+The CLI and the web view share the logic in `data/`, `report/`,
+`templates/` and `timeinput/`, so both always give the same results.
 
 ## Data
 

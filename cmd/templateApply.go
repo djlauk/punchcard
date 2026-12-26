@@ -96,7 +96,7 @@ func templateRange(cmd *cobra.Command) (time.Time, time.Time, error) {
 
 func init() {
 	templateCmd.AddCommand(templateApplyCmd)
-	templateApplyCmd.Flags().String("date", "", "Day to fill in: today, yesterday, tomorrow or YYYY-MM-DD")
+	templateApplyCmd.Flags().String("date", "", "Day to fill in: today (or .), yesterday, tomorrow, -1 or +1 (days from today), 7 (day of this month), 1102 or 11-02 (month and day), 20261102 or 2026-11-02")
 	templateApplyCmd.Flags().String("period", "", "Period to fill in: "+strings.Join(report.Periods, ", "))
 	templateApplyCmd.Flags().Bool("dry-run", false, "Show the entries that would be added, without saving them")
 }

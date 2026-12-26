@@ -38,26 +38,9 @@ export function formatSince(start: Date, now: Date): string {
   return sameDay(start, now) ? formatTime(start) : `${formatDay(start)}, ${formatTime(start)}`
 }
 
-/** dateInput gives the value of an <input type="date">: "2026-12-21". */
+/** dateInput gives a day as typed on the command line: "2026-12-21". */
 export function dateInput(d: Date): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-}
-
-/** fromInputs combines the values of a date and a time input into a local
- * time, or null if one of them is empty or invalid. */
-export function fromInputs(date: string, time: string): Date | null {
-  const dm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date)
-  const tm = /^(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(time)
-  if (!dm || !tm) {
-    return null
-  }
-  const [year, month, day] = [Number(dm[1]), Number(dm[2]), Number(dm[3])]
-  const [hours, minutes, seconds] = [Number(tm[1]), Number(tm[2]), Number(tm[3] ?? 0)]
-  const d = new Date(year, month - 1, day, hours, minutes, seconds)
-  if (d.getFullYear() !== year || d.getMonth() !== month - 1 || d.getDate() !== day || hours > 23 || minutes > 59 || seconds > 59) {
-    return null
-  }
-  return d
 }
 
 /** A span of time: a finished entry has an end, the running one doesn't. */

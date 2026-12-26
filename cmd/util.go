@@ -12,6 +12,7 @@ import (
 
 	"github.com/djlauk/punchcard/data"
 	"github.com/djlauk/punchcard/report"
+	"github.com/djlauk/punchcard/timeinput"
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 )
@@ -97,63 +98,19 @@ func writeData(pcd *data.PunchcardData) error {
 	return nil
 }
 
+// timeFlagHelp describes the times parseTime accepts, for the help of flags.
+const timeFlagHelp = `now, a time like 8:15 or 0815 (today), a day and a time like "-1 815" (yesterday) or 2026-11-02T08:15, or relative like -15m`
+
+// parseTime reads a time given on the command line, see
+// timeinput.ParseTime. Times are stored exactly (to the second); rounding
+// is applied when reporting, see report.Round.
 func parseTime(s string) (time.Time, error) {
-	// Times are stored exactly (to the second). Rounding is applied when
-	// reporting, see report.Round.
-	if s == "now" {
-		return time.Now().Local().Truncate(time.Second), nil
-	}
-	// maybe it's a duration (for a relative time stamp)
-	d, err := time.ParseDuration(s)
-	if err == nil {
-		return time.Now().Local().Add(d).Truncate(time.Second), nil
-	}
-	// not a duration: a date and time, e.g. 2020-03-24T17:00
-	for _, layout := range []string{DateTimeFormat, DateTimeFmtHHMM} {
-		if len(s) == len(layout) {
-			if t, err := time.ParseInLocation(layout, s, time.Local); err == nil {
-				return t, nil
-			}
-		}
-	}
-	// or a time today, e.g. 17:00
-	for _, layout := range []string{TimeFormat, TimeFmtHHMM} {
-		if len(s) == len(layout) {
-			if t, err := time.ParseInLocation(layout, s, time.Local); err == nil {
-				hour, minute, second := t.Clock()
-				year, month, day := time.Now().Date()
-				return time.Date(year, month, day, hour, minute, second, 0, time.Local), nil
-			}
-		}
-	}
-	return time.Time{}, fmt.Errorf("invalid time %q: use \"now\", HH:MM[:SS] (today), YYYY-MM-DDTHH:MM[:SS] or a relative time like -15m", s)
+	return timeinput.ParseTime(s, time.Now().Local())
 }
 
-// relativeDay returns the start of the day that is days calendar days
-// away from now. Adding multiples of 24 hours instead would go wrong near
-// midnight on days with a daylight saving time change (23 or 25 hours).
-func relativeDay(now time.Time, days int) time.Time {
-	return report.StartOfDay(now).AddDate(0, 0, days)
-}
-
+// parseDate reads a day given on the command line, see timeinput.ParseDate.
 func parseDate(s string) (time.Time, error) {
-	if s == "now" {
-		return time.Now().Local(), nil
-	}
-	if s == "today" {
-		return report.StartOfDay(time.Now().Local()), nil
-	}
-	if s == "tomorrow" {
-		return relativeDay(time.Now(), 1), nil
-	}
-	if s == "yesterday" {
-		return relativeDay(time.Now(), -1), nil
-	}
-	t, err := time.ParseInLocation(DateFormat, s, time.Local)
-	if err != nil {
-		return time.Time{}, fmt.Errorf("invalid date %q: use YYYY-MM-DD, \"today\", \"yesterday\", \"tomorrow\" or \"now\"", s)
-	}
-	return t, nil
+	return timeinput.ParseDate(s, time.Now().Local())
 }
 
 // roundingStep returns the duration configured in report.roundTo,

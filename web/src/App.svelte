@@ -67,7 +67,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
     {#key now.running?.start.getTime()}
       <Running running={now.running} {clock} onchange={load} />
     {/key}
-    <StartForm projects={now.projects} isRunning={now.running !== null} {clock} onchange={load} />
+    <StartForm projects={now.projects} isRunning={now.running !== null} onchange={load} />
     <RecentList recent={now.recent} onchange={load} />
     <TodayList today={now.today} running={now.running} {clock} />
   {:else if !loadError}

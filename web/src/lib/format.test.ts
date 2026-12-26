@@ -8,7 +8,6 @@ import {
   formatDuration,
   formatSince,
   formatTime,
-  fromInputs,
   sameDay,
   totalToday,
 } from './format'
@@ -48,19 +47,10 @@ describe('sameDay and formatSince', () => {
   })
 })
 
-describe('inputs', () => {
-  it('round-trips date and time', () => {
+describe('dateInput', () => {
+  it('gives the day as on the command line', () => {
     expect(dateInput(mon)).toBe('2026-12-21')
-    expect(formatTime(mon)).toBe('08:05')
-    expect(fromInputs('2026-12-21', '08:05')).toEqual(new Date(2026, 11, 21, 8, 5))
-    expect(fromInputs('2026-12-21', '08:05:30')).toEqual(mon)
-  })
-
-  it('refuses empty and invalid values', () => {
-    expect(fromInputs('', '08:05')).toBeNull()
-    expect(fromInputs('2026-12-21', '')).toBeNull()
-    expect(fromInputs('2026-02-30', '08:05')).toBeNull()
-    expect(fromInputs('2026-12-21', '24:00')).toBeNull()
+    expect(dateInput(new Date(2027, 0, 3))).toBe('2027-01-03')
   })
 })
 

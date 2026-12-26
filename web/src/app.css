@@ -161,9 +161,27 @@ legend {
   margin-bottom: 0.25rem;
 }
 
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+/* What a typed time means, or why it can't be read. */
+.meaning {
+  min-height: 1.5em;
+  color: var(--text-muted);
+}
+
+.meaning.problem {
+  color: var(--danger);
+}
+
+.ask {
+  margin-top: 0.75rem;
+}
+
 input[type='text'],
-input[type='date'],
-input[type='time'],
 select,
 button {
   font: inherit;

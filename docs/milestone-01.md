@@ -73,6 +73,7 @@ status (400 invalid input, 404 not found, 409 conflict).
 |--------------------|--------------------------------------------------------------|
 | `GET /api/now`     | Running entry, open projects, recent entries, today's entries (the page adds up the total, with the running time) |
 | `GET /api/events`  | Live updates, see below                                      |
+| `GET /api/time?text=…` | Reads a time as typed (`815`, `-1 8:15`, `-15m`), as the command line does |
 | `POST /api/start`  | Start work: project, description, reference, optional start time |
 | `POST /api/stop`   | Stop the running entry, optional end time                    |
 
@@ -135,6 +136,12 @@ Layout, top to bottom, in one column (at most about 40 rem wide, centred):
 
 Behaviour:
 
+- Times are typed into one text field, the same way as on the command line,
+  with short forms: `815` (08:15 today), `-1 815` (yesterday), `1102 8:15`
+  (2 November), `-15m`. Below the field, the page shows what it means
+  ("→ Mon 2 Nov, 08:15") or why it can't be read. The browser's own date
+  and time fields aren't used: their format depends on the browser's
+  language.
 - The page loads the current state when it opens, after each `changed`
   event, and each time the event stream (re)connects. Reconnecting covers
   events missed while the connection was down, e.g. after sleep, and

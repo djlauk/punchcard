@@ -92,6 +92,14 @@ export async function getNow(): Promise<Now> {
   return { ...now, running: now.running && toEntry(now.running), today: now.today.map(toEntry) }
 }
 
+/** parseTime reads a time as typed, e.g. "-1 815", the same way as the
+ * command line does. */
+export async function parseTime(text: string): Promise<Date> {
+  const resp = await request(`api/time?text=${encodeURIComponent(text)}`)
+  const result: { time: string } = await resp.json()
+  return new Date(result.time)
+}
+
 export async function start(work: Recent, at?: Date): Promise<void> {
   const { project, message, reference } = work
   await request('api/start', { project, message, reference, start: at?.toISOString() })

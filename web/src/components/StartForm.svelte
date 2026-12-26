@@ -5,29 +5,18 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
 <!-- Start work, or switch to other work if something is running. -->
 <script lang="ts">
-  import { errorMessage, start, type Project } from '../lib/api'
-  import { dateInput, formatTime, fromInputs } from '../lib/format'
+  import { errorMessage, parseTime, start, type Project } from '../lib/api'
+  import TimeField from './TimeField.svelte'
 
-  let {
-    projects,
-    isRunning,
-    clock,
-    onchange,
-  }: { projects: Project[]; isRunning: boolean; clock: Date; onchange: () => void } = $props()
+  let { projects, isRunning, onchange }: { projects: Project[]; isRunning: boolean; onchange: () => void } = $props()
 
   let project = $state('')
   let message = $state('')
   let reference = $state('')
   let when = $state<'now' | 'earlier'>('now')
-  let date = $state('')
-  let time = $state('')
+  let startText = $state('')
   let error = $state('')
   let busy = $state(false)
-
-  function chooseEarlier() {
-    date = dateInput(clock)
-    time = formatTime(clock)
-  }
 
   async function submit(event: SubmitEvent) {
     event.preventDefault()
@@ -40,21 +29,14 @@ SPDX-License-Identifier: GPL-3.0-or-later
       error = 'Enter a description of what you are working on.'
       return
     }
-    let at: Date | undefined
-    if (when === 'earlier') {
-      const t = fromInputs(date, time)
-      if (!t) {
-        error = 'Enter the day and time you started.'
-        return
-      }
-      at = t
-    }
     busy = true
     try {
+      const at = when === 'earlier' ? await parseTime(startText.trim()) : undefined
       await start({ project, message, reference }, at)
       message = ''
       reference = ''
       when = 'now'
+      startText = ''
       onchange()
     } catch (err) {
       error = errorMessage(err)
@@ -96,14 +78,9 @@ SPDX-License-Identifier: GPL-3.0-or-later
       <fieldset>
         <legend>When</legend>
         <label class="inline"><input type="radio" bind:group={when} value="now" /> now</label>
-        <label class="inline">
-          <input type="radio" bind:group={when} value="earlier" onchange={chooseEarlier} /> earlier, at
-        </label>
+        <label class="inline"><input type="radio" bind:group={when} value="earlier" /> earlier</label>
         {#if when === 'earlier'}
-          <div class="row">
-            <label>Day <input type="date" bind:value={date} required /></label>
-            <label>Time <input type="time" bind:value={time} required /></label>
-          </div>
+          <TimeField label="Started at" bind:value={startText} />
         {/if}
       </fieldset>
       <div class="row">

@@ -29,6 +29,9 @@ punchcard work resume
 punchcard work resume --project skynet
 # forgot to stop yesterday? stop it at the right time, then carry on
 punchcard work stop --time 2020-03-23T18:00
+# short forms: 815 is 08:15 today, "-1 1800" is 18:00 yesterday
+punchcard work start --project email --message 'Sift through inbox' --time 815
+punchcard work stop --time "-1 1800"
 
 # report a list of recorded times
 punchcard report list --start 2020-03-01 --end 2020-03-02
