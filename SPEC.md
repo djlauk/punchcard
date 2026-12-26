@@ -47,7 +47,10 @@ line, to record their work, correct entries and see reports.
   *(proposal)*
 - Durations as hours and minutes, "1:30". Reports also show decimal hours
   ("1.50"), as the CLI does, for billing. *(proposal)*
-- Inputs use the browser's date and time fields.
+- Days and times are typed into text fields, read the same way as on the
+  command line, with short forms (`815`, `-1 8:15`); the page shows what
+  was understood. The browser's own date and time fields aren't used:
+  their format depends on the browser's language.
 
 ## Running it
 
