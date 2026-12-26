@@ -12,11 +12,11 @@ days and times (`TimeField`, `GET /api/time`).
 
 Each task is its own branch, landed in order.
 
-1. End-to-end tests with Playwright, starting with the Now page *(see open
-   question 1)*
+1. End-to-end tests with Playwright, starting with the Now page
 2. Server: the entries query and the commands add, update and delete
 3. Navigation, and the Entries page: period, list, totals, clashes
 4. Adding, correcting and deleting on the Entries page
+5. Correcting the running entry, on the Now page
 
 ## 1. End-to-end tests
 
@@ -43,7 +43,8 @@ Each task is its own branch, landed in order.
   today). Weeks start on Monday. The server works out the range (new
   `report.PeriodOf(kind, day)`), so the page doesn't calculate weeks
   itself.
-- `from` and `to` are days, both included, read with
+- `from` and `to` are days, both included (as people say "1 to 15
+  December"; the CLI's `--end` stays excluded), read with
   `timeinput.ParseDate`, so `-7` and `.` work too.
 - Answer:
   - `start`, `end`: the range (end excluded), for the heading and for
@@ -69,7 +70,7 @@ Each task is its own branch, landed in order.
   not empty, start before end, no overlap. `overlap` names the other entry.
 - `update` and `delete` refuse with `changed` if the entry is no longer as
   the page showed it, and with `not-found` if it's gone.
-- The running entry isn't changed here *(see open question 2)*.
+- The running entry isn't changed here, see task 5.
 
 ### Tests
 
@@ -135,6 +136,18 @@ vitest for the logic outside components (hash parsing, grouping by day,
 the clash texts); Playwright for add, correct, delete, a clash, a change
 from elsewhere while editing (`changed`), and a narrow window.
 
+## 5. Correcting the running entry
+
+- On the Now page, **Edit** next to Stop: project, description, reference
+  and start, in place, as on the Entries page.
+- `POST /api/update-running`: `entry` as the page showed it, and the new
+  values. Refused with `changed` if a different entry is running by now,
+  or the running one was changed; `not-running` if nothing runs.
+- The checks of starting apply: open project, description not empty, no
+  overlap with the finished entries.
+- The Now page's "Today" heading links to today on the Entries page; the
+  Now page itself gets no Edit buttons for finished entries.
+
 ## Done when
 
 - The Entries page works in Chrome/Edge and Firefox, wide and narrow.
@@ -143,23 +156,17 @@ from elsewhere while editing (`changed`), and a narrow window.
 - `go tool task check`, the end-to-end tests and CI pass.
 - README: the web view section mentions the Entries page.
 
+## Decisions
+
+- End-to-end tests with Playwright now (task 1): checking the forms by
+  hand gets long, and the screenshots let changes to the look be checked
+  without opening a browser.
+- The running entry is corrected on the Now page (task 5).
+- The Now page's "Today" heading links to the Entries page; no Edit buttons
+  for finished entries on the Now page.
+- From–to includes the `to` day on the page; the CLI stays as it is.
+- No "Split at…" for now: correct one entry and add the other by hand.
+
 ## Open questions
 
-1. **Playwright now?** Milestone 1 left end-to-end tests for later. With
-   forms for adding and correcting, checking everything by hand gets
-   long, and I can't look at the page myself without it; the screenshots
-   would let me check the layout at 360 px too. *Recommendation: yes, as
-   task 1.*
-2. **Correcting the running entry** (a typo in the description, a wrong
-   start)? Today only by stopping and starting again, or with an editor.
-   *Recommendation: yes, but on the Now page ("Edit" next to Stop), with a
-   `POST /api/update-running`; as a small extra task 5.*
-3. **The Now page's Today list:** link to the Entries page? *Recommendation:
-   the heading "Today" links to the day view of today; no Edit buttons on
-   the Now page, so it stays simple.*
-4. **From–to:** `to` included in the page (as people say "1 to 15
-   December"), while the CLI's `--end` is excluded. *Recommendation:
-   included on the page, converted by the server; the CLI stays as it is.*
-5. **Splitting an entry** (e.g. forgot to switch at 10:00): a "Split at…"
-   button, or edit one and add the other by hand? *Recommendation: by hand
-   for now; maybe later.*
+- None yet; collected here during the milestone.
