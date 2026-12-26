@@ -89,6 +89,14 @@ tasks:
       - go vet ./...
       - go test ./...
 
+  test:e2e:
+    desc: >-
+      End-to-end tests in Chromium and Firefox, on the built binary; screenshots go to web/screenshots.
+      Once: npm --prefix web exec -- playwright install chromium firefox
+    deps: [build]
+    cmds:
+      - npm --prefix web run test:e2e -- {{.CLI_ARGS}}
+
   check:web:
     desc: Frontend typecheck, lint and tests
     deps: [web:install]

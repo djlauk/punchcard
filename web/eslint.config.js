@@ -28,6 +28,13 @@ export default ts.config(
     },
   },
   {
-    ignores: ['node_modules/'],
+    // The end-to-end tests and the configs run in Node.
+    files: ['e2e/**/*.ts', '*.config.ts', '*.config.js'],
+    languageOptions: {
+      globals: { ...globals.node },
+    },
+  },
+  {
+    ignores: ['node_modules/', 'test-results/', 'playwright-report/', 'screenshots/'],
   },
 )
