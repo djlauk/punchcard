@@ -83,7 +83,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
     </div>
     {#if asking}
       <form class="stack ask" onsubmit={stopAt}>
-        <TimeField label="Stopped at" bind:value={end} />
+        <TimeField label="Stopped at" bind:value={end} focus />
         <div class="row">
           <button class="primary" disabled={busy}>Stop</button>
           <button type="button" onclick={() => (asking = false)} disabled={busy}>Cancel</button>

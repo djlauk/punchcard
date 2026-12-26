@@ -72,7 +72,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
         <input type="text" bind:value={message} required placeholder="What are you working on?" />
       </label>
       <label>
-        Reference <span class="muted">(optional)</span>
+        <span>Reference <span class="muted">(optional)</span></span>
         <input type="text" bind:value={reference} placeholder="e.g. a ticket number" />
       </label>
       <fieldset>
@@ -80,7 +80,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
         <label class="inline"><input type="radio" bind:group={when} value="now" /> now</label>
         <label class="inline"><input type="radio" bind:group={when} value="earlier" /> earlier</label>
         {#if when === 'earlier'}
-          <TimeField label="Started at" bind:value={startText} />
+          <TimeField label="Started at" bind:value={startText} focus />
         {/if}
       </fieldset>
       <div class="row">

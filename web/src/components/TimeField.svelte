@@ -9,9 +9,27 @@ the command line. Below it, what it means, or why it can't be read. -->
   import { errorMessage, parseTime } from '../lib/api'
   import { formatDay, formatTime } from '../lib/format'
 
-  let { label, value = $bindable('') }: { label: string; value: string } = $props()
+  let {
+    label,
+    value = $bindable(''),
+    focus = false,
+  }: {
+    label: string
+    value: string
+    /** Focus the field when it appears, with the cursor at the end, after
+     * what is filled in. */
+    focus?: boolean
+  } = $props()
 
   const id = $props.id()
+  let input: HTMLInputElement
+
+  $effect(() => {
+    if (focus) {
+      input.focus()
+      input.setSelectionRange(input.value.length, input.value.length)
+    }
+  })
   let meaning = $state('')
   let problem = $state('')
   // Counts the requests, so an older answer can't replace a newer one.
@@ -45,6 +63,7 @@ the command line. Below it, what it means, or why it can't be read. -->
 <div class="field">
   <label for={id}>{label}</label>
   <input
+    bind:this={input}
     {id}
     type="text"
     bind:value

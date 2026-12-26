@@ -229,6 +229,9 @@ button:disabled {
 }
 
 .time {
+  /* The same width for "08:15–09:30" and "08:15–now", so the descriptions
+     line up. */
+  min-width: 6.5em;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   align-self: start;
