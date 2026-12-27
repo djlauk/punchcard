@@ -13,6 +13,8 @@ test.use({
     entries: [
       { start: minutesAgo(180), end: minutesAgo(120), project: 'teaching', message: 'class A', reference: 'room 12' },
       { start: minutesAgo(110), end: minutesAgo(45), project: 'admin', message: 'weekly meeting' },
+      // A clash, recorded before the check for overlaps existed.
+      { start: minutesAgo(170), end: minutesAgo(130), project: 'teaching', message: 'recorded twice' },
     ],
     running: { start: minutesAgo(40), project: 'admin', message: 'email' },
   },
@@ -30,5 +32,12 @@ for (const [name, width] of [
     await page.getByLabel('Started at').fill('-1 815')
     await expect(page.getByText(/^→ /)).toBeVisible()
     await page.screenshot({ path: `screenshots/${testInfo.project.name}-now-${name}.png`, fullPage: true })
+  })
+
+  test(`Entries page, ${name}`, async ({ page, app }, testInfo) => {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto(app.url + '#/entries?period=week')
+    await expect(page.getByText('email').first()).toBeVisible()
+    await page.screenshot({ path: `screenshots/${testInfo.project.name}-entries-${name}.png`, fullPage: true })
   })
 }

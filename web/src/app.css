@@ -59,6 +59,11 @@ h1 {
   margin: 0;
 }
 
+nav {
+  display: flex;
+  gap: 1rem;
+}
+
 nav a {
   color: var(--text-muted);
   text-decoration: none;
@@ -240,6 +245,91 @@ button:disabled {
 .total {
   margin-top: 0.5rem;
   text-align: right;
+}
+
+a {
+  color: var(--accent);
+}
+
+h2 a {
+  color: inherit;
+}
+
+/* Entries page: the period. */
+.kinds {
+  display: flex;
+}
+
+.kinds button {
+  flex: 1;
+  padding-inline: 0.25rem;
+  white-space: nowrap;
+  border-radius: 0;
+}
+
+.kinds button:first-child {
+  border-radius: 6px 0 0 6px;
+}
+
+.kinds button:last-child {
+  border-radius: 0 6px 6px 0;
+}
+
+.kinds button + button {
+  border-left: none;
+}
+
+.kinds button[aria-pressed='true'] {
+  color: var(--accent-text);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.period {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.period h2 {
+  flex: 1;
+  margin: 0;
+  text-align: center;
+}
+
+.range input {
+  width: 9rem;
+}
+
+/* Entries page: the days. */
+.day h3 {
+  font-size: 1rem;
+  margin: 1.25rem 0 0.25rem;
+}
+
+.duration {
+  font-variant-numeric: tabular-nums;
+  align-self: start;
+}
+
+/* Room for the mark of a clash on every entry, so the times line up. */
+.day .item {
+  border-left: 3px solid transparent;
+  padding-left: 0.5rem;
+}
+
+.day .item.clash {
+  border-left-color: var(--danger);
+}
+
+.clash-text {
+  color: var(--danger);
+}
+
+.notice.clash-notice {
+  margin-top: 1rem;
+  border-left-color: var(--danger);
 }
 
 /* Narrow window: the same order, buttons span the width. */

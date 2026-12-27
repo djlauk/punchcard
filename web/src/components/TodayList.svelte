@@ -14,7 +14,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 </script>
 
 <section aria-labelledby="today-heading">
-  <h2 id="today-heading">Today</h2>
+  <h2 id="today-heading"><a href="#/entries?period=day" title="Today's entries, to correct them">Today</a></h2>
   {#if entries.length === 0}
     <p class="muted">Nothing yet today.</p>
   {:else}

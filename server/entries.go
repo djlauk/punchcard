@@ -17,9 +17,9 @@ import (
 // listEntryJSON is an entry on the Entries page.
 type listEntryJSON struct {
 	entryJSON
-	// Overlaps are the ids of the entries this one clashes with, anywhere
-	// in the data file.
-	Overlaps []int `json:"overlaps"`
+	// Overlaps are the entries this one clashes with, anywhere in the data
+	// file, by start.
+	Overlaps []entryJSON `json:"overlaps"`
 }
 
 // dayJSON is the time spent on one day.
@@ -72,9 +72,11 @@ func (s *Server) handleEntries(w http.ResponseWriter, r *http.Request) {
 		Projects: []projectJSON{},
 	}
 	for _, e := range inRange {
-		overlaps := clashes[e.ID]
-		if overlaps == nil {
-			overlaps = []int{}
+		overlaps := []entryJSON{}
+		for _, id := range clashes[e.ID] {
+			if other := pcd.GetEntry(id); other != nil {
+				overlaps = append(overlaps, toEntryJSON(*other))
+			}
 		}
 		result.Entries = append(result.Entries, listEntryJSON{toEntryJSON(e), overlaps})
 	}

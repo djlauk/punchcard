@@ -21,6 +21,29 @@ export interface Project {
   name: string
   description: string
   reference: string
+  closed: boolean
+}
+
+/** An entry on the Entries page. */
+export interface ListEntry extends Entry {
+  /** The entries this one clashes with, by start. */
+  overlaps: Entry[]
+}
+
+/** What the Entries page shows. */
+export interface Entries {
+  /** The range shown; end is excluded. */
+  start: Date
+  end: Date
+  /** The finished entries starting in the range, by start. */
+  entries: ListEntry[]
+  /** The running entry, if it started in the range. */
+  running: Entry | null
+  /** The hours per day (YYYY-MM-DD) of the finished entries, and in all. */
+  days: { date: string; hours: number }[]
+  total: number
+  /** All projects, closed ones included. */
+  projects: Project[]
 }
 
 export interface Recent {
@@ -90,6 +113,22 @@ export async function getNow(): Promise<Now> {
   const resp = await request('api/now')
   const now = await resp.json()
   return { ...now, running: now.running && toEntry(now.running), today: now.today.map(toEntry) }
+}
+
+/** getEntries loads the Entries page, for a query as from queryString. */
+export async function getEntries(query: string): Promise<Entries> {
+  const resp = await request(`api/entries?${query}`)
+  const e = await resp.json()
+  return {
+    ...e,
+    start: new Date(e.start),
+    end: new Date(e.end),
+    entries: e.entries.map((le: EntryJSON & { overlaps: EntryJSON[] }) => ({
+      ...toEntry(le),
+      overlaps: le.overlaps.map(toEntry),
+    })),
+    running: e.running && toEntry(e.running),
+  }
 }
 
 /** parseTime reads a time as typed, e.g. "-1 815", the same way as the

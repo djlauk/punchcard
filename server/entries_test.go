@@ -95,7 +95,10 @@ func TestEntriesMarksClashes(t *testing.T) {
 	got := decode[entriesJSON](t, do(s, "GET", "/api/entries?period=day", ""))
 	overlaps := map[int][]int{}
 	for _, e := range got.Entries {
-		overlaps[e.ID] = e.Overlaps
+		overlaps[e.ID] = []int{}
+		for _, o := range e.Overlaps {
+			overlaps[e.ID] = append(overlaps[e.ID], o.ID)
+		}
 	}
 	expected := map[int][]int{2: {5}, 5: {2, 3}, 3: {5}, 4: {}}
 	if !reflect.DeepEqual(overlaps, expected) {

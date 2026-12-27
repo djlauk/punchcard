@@ -43,6 +43,50 @@ export function dateInput(d: Date): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
 
+const monthNames = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+]
+
+/** formatDate gives the day, with the year if it isn't the current one:
+ * "Mon 21 Dec", "Mon 22 Dec 2025". */
+export function formatDate(d: Date, now: Date): string {
+  return d.getFullYear() === now.getFullYear() ? formatDay(d) : `${formatDay(d)} ${d.getFullYear()}`
+}
+
+/** addDays gives the start of the day n calendar days after d's. */
+export function addDays(d: Date, n: number): Date {
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n)
+}
+
+/** daysBetween counts the calendar days from a's day to b's. */
+export function daysBetween(a: Date, b: Date): number {
+  const utc = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())
+  return Math.round((utc(b) - utc(a)) / 86_400_000)
+}
+
+/** formatRange gives the days from start to end (excluded) as a heading:
+ * "Mon 21 Dec", "Mon 21 – Sun 27 Dec", "December 2026",
+ * "Mon 28 Dec 2026 – Sun 3 Jan 2027". The year is left out if it is the
+ * current one, except for a month. */
+export function formatRange(start: Date, end: Date, now: Date): string {
+  const last = addDays(end, -1)
+  if (sameDay(start, last)) {
+    return formatDate(start, now)
+  }
+  if (start.getDate() === 1 && sameDay(end, new Date(start.getFullYear(), start.getMonth() + 1, 1))) {
+    return `${monthNames[start.getMonth()]} ${start.getFullYear()}`
+  }
+  const year = last.getFullYear() === now.getFullYear() ? '' : ` ${last.getFullYear()}`
+  if (start.getFullYear() !== last.getFullYear()) {
+    return `${formatDay(start)} ${start.getFullYear()} – ${formatDay(last)} ${last.getFullYear()}`
+  }
+  if (start.getMonth() === last.getMonth()) {
+    return `${days[start.getDay()]} ${start.getDate()} – ${formatDay(last)}${year}`
+  }
+  return `${formatDay(start)} – ${formatDay(last)}${year}`
+}
+
 /** A span of time: a finished entry has an end, the running one doesn't. */
 export interface Span {
   start: Date

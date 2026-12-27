@@ -50,8 +50,8 @@ Each task is its own branch, landed in order.
   - `start`, `end`: the range (end excluded), for the heading and for
     going back and forth (previous: the day before `start`; next: `end`).
   - `entries`: the finished entries starting in the range, each with
-    `overlaps`: the ids of the entries it clashes with (anywhere in the
-    data file, not only in the range).
+    `overlaps`: the entries it clashes with (anywhere in the data file,
+    not only in the range), so the page can name them.
   - `running`: the running entry, if it started in the range.
   - `days`: the total per day, exact times (`report.Daily`), and `total`.
   - `projects`: all projects, with `closed`, for the project list when

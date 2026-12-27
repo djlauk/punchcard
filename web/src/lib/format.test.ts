@@ -3,7 +3,11 @@
 
 import { describe, expect, it } from 'vitest'
 import {
+  addDays,
   dateInput,
+  daysBetween,
+  formatDate,
+  formatRange,
   formatDay,
   formatDuration,
   formatSince,
@@ -51,6 +55,44 @@ describe('dateInput', () => {
   it('gives the day as on the command line', () => {
     expect(dateInput(mon)).toBe('2026-12-21')
     expect(dateInput(new Date(2027, 0, 3))).toBe('2027-01-03')
+  })
+})
+
+describe('formatDate', () => {
+  it('adds the year if it is not the current one', () => {
+    expect(formatDate(mon, tue)).toBe('Mon 21 Dec')
+    expect(formatDate(mon, new Date(2027, 0, 1))).toBe('Mon 21 Dec 2026')
+  })
+})
+
+describe('addDays and daysBetween', () => {
+  it('count calendar days, also across a daylight saving change', () => {
+    expect(addDays(mon, 11)).toEqual(new Date(2027, 0, 1))
+    expect(addDays(new Date(2026, 2, 28, 23, 30), 1)).toEqual(new Date(2026, 2, 29))
+    expect(daysBetween(new Date(2026, 2, 28), new Date(2026, 3, 4))).toBe(7)
+    expect(daysBetween(new Date(2026, 9, 25, 23, 0), new Date(2026, 9, 26, 1, 0))).toBe(1)
+  })
+})
+
+describe('formatRange', () => {
+  const now = new Date(2026, 11, 22)
+  const range = (from: Date, days: number) => formatRange(from, addDays(from, days), now)
+
+  it('gives a day, a week, a month', () => {
+    expect(range(mon, 1)).toBe('Mon 21 Dec')
+    expect(range(mon, 7)).toBe('Mon 21 – Sun 27 Dec')
+    expect(formatRange(new Date(2026, 11, 1), new Date(2027, 0, 1), now)).toBe('December 2026')
+    expect(formatRange(new Date(2026, 1, 1), new Date(2026, 2, 1), now)).toBe('February 2026')
+  })
+
+  it('names both months, and both years if they differ', () => {
+    expect(range(new Date(2026, 10, 30), 7)).toBe('Mon 30 Nov – Sun 6 Dec')
+    expect(range(new Date(2026, 11, 28), 7)).toBe('Mon 28 Dec 2026 – Sun 3 Jan 2027')
+  })
+
+  it('adds the year if it is not the current one', () => {
+    expect(range(new Date(2025, 11, 22), 7)).toBe('Mon 22 – Sun 28 Dec 2025')
+    expect(range(new Date(2025, 11, 22), 1)).toBe('Mon 22 Dec 2025')
   })
 })
 

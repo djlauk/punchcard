@@ -348,7 +348,7 @@ func Clashes(entries WorkLog) map[int][]int {
 	return result
 }
 
-// GetEntry returns the WorkLogEntry at index, or nil if index < 0 or index >= len(pcd.Entries)
+// GetEntry returns the entry with the given id, or nil if there is none.
 func (pcd *PunchcardData) GetEntry(id int) *WorkLogEntry {
 	for i := range pcd.Entries {
 		if pcd.Entries[i].ID == id {
