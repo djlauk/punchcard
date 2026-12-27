@@ -115,6 +115,45 @@ export async function getNow(): Promise<Now> {
   return { ...now, running: now.running && toEntry(now.running), today: now.today.map(toEntry) }
 }
 
+/** The values of a finished entry, to add or correct it. */
+export interface EntryValues {
+  project: string
+  message: string
+  reference: string
+  start: Date
+  end: Date
+}
+
+/** The entry as the page shows it, as the server expects it back. */
+function shownEntry(e: Entry) {
+  const { id, start, end, project, message, reference } = e
+  return { id, start: start.toISOString(), end: end?.toISOString(), project, message, reference }
+}
+
+function valuesJSON(v: EntryValues) {
+  const { project, message, reference, start, end } = v
+  return { project, message, reference, start: start.toISOString(), end: end.toISOString() }
+}
+
+/** addEntry adds a finished entry, and gives it back as saved. */
+export async function addEntry(values: EntryValues): Promise<Entry> {
+  const resp = await request('api/add', valuesJSON(values))
+  return toEntry(await resp.json())
+}
+
+/** updateEntry corrects an entry, as the page showed it, and gives it back
+ * as saved. Refused with code "changed" or "not-found" if it was changed or
+ * deleted elsewhere in the meantime. */
+export async function updateEntry(entry: Entry, values: EntryValues): Promise<Entry> {
+  const resp = await request('api/update', { entry: shownEntry(entry), ...valuesJSON(values) })
+  return toEntry(await resp.json())
+}
+
+/** deleteEntry deletes an entry, as the page showed it. */
+export async function deleteEntry(entry: Entry): Promise<void> {
+  await request('api/delete', { entry: shownEntry(entry) })
+}
+
 /** getEntries loads the Entries page, for a query as from queryString. */
 export async function getEntries(query: string): Promise<Entries> {
   const resp = await request(`api/entries?${query}`)
@@ -161,6 +200,12 @@ export function errorMessage(err: unknown): string {
   const e = err.entry
   if (err.code === 'forgotten-stop' && e) {
     return `"${describe(e)}" has been running since ${formatDay(e.start)}, ${formatTime(e.start)}. Did you forget to stop it? Stop it at the time you finished first.`
+  }
+  if (err.code === 'changed') {
+    return 'This entry was changed elsewhere in the meantime. It now shows as it is saved; make your change again if it is still needed.'
+  }
+  if (err.code === 'not-found') {
+    return 'This entry was deleted elsewhere in the meantime.'
   }
   if (err.code === 'overlap' && e) {
     const when = e.end

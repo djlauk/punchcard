@@ -5,7 +5,19 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
 <!-- The entries of a period, by day, with totals and clashes. -->
 <script lang="ts">
-  import { errorMessage, getEntries, type Entries, type Entry, type ListEntry } from '../lib/api'
+  import EntryForm from '../components/EntryForm.svelte'
+  import {
+    addEntry,
+    ApiError,
+    deleteEntry,
+    errorMessage,
+    getEntries,
+    updateEntry,
+    type Entries,
+    type Entry,
+    type EntryValues,
+    type ListEntry,
+  } from '../lib/api'
   import { clashText, groupByDay, shift, switchKind } from '../lib/entries'
   import { addDays, dateInput, daysBetween, formatDate, formatDuration, formatRange, formatTime } from '../lib/format'
   import { queryString, routeHash, type EntriesQuery, type Kind } from '../lib/route'
@@ -13,10 +25,26 @@ SPDX-License-Identifier: GPL-3.0-or-later
   let { query, revision, clock }: { query: EntriesQuery; revision: number; clock: Date } = $props()
 
   let shown = $state<Entries | null>(null)
+  // The query of what is shown: until the period asked for has loaded, ←
+  // and → would count from the one before.
+  let shownQuery = $state('')
+  const current = $derived(shown !== null && shownQuery === queryString(query))
   let loadError = $state('')
   // The days typed for From–to, before they are shown.
   let from = $state('')
   let to = $state('')
+
+  // The open form: the entry being corrected, as it was when the form
+  // opened (a change is checked against that, even if the list has updated
+  // since), or "new". Only one at a time.
+  let editing = $state<Entry | 'new' | null>(null)
+  const editingId = $derived(editing !== null && editing !== 'new' ? editing.id : null)
+  // What happened elsewhere to the entry being corrected.
+  let notice = $state('')
+  // The entry just saved: highlighted, or named if it is now outside the
+  // period shown.
+  let saved = $state<Entry | null>(null)
+  const savedShown = $derived(saved !== null && shown !== null && shown.entries.some((e) => e.id === saved?.id))
 
   // Counts the loads, so an older answer can't replace a newer one.
   let loads = 0
@@ -25,9 +53,16 @@ SPDX-License-Identifier: GPL-3.0-or-later
     const n = ++loads
     try {
       const result = await getEntries(q)
-      if (n === loads) {
-        shown = result
-        loadError = ''
+      if (n !== loads) {
+        return
+      }
+      shown = result
+      shownQuery = q
+      loadError = ''
+      if (editingId !== null && !result.entries.some((e) => e.id === editingId)) {
+        // The form would be gone with its entry: say why.
+        editing = null
+        notice = 'The entry you were correcting was changed or deleted elsewhere, and is no longer in this period.'
       }
     } catch (err) {
       if (n === loads) {
@@ -40,6 +75,73 @@ SPDX-License-Identifier: GPL-3.0-or-later
     void revision
     load(queryString(query))
   })
+
+  // Another period: the forms and notices were about the one before.
+  $effect(() => {
+    void queryString(query)
+    editing = null
+    notice = ''
+    saved = null
+  })
+
+  function done(entry: Entry | null) {
+    editing = null
+    notice = ''
+    saved = entry
+    load(queryString(query))
+    if (entry) {
+      // The highlight fades; the notice of an entry now elsewhere stays.
+      setTimeout(() => {
+        if (saved === entry && savedShown) {
+          saved = null
+        }
+      }, 3000)
+    }
+  }
+
+  /** A change refused because the entry was changed or deleted elsewhere:
+   * the form closes, and the list shows the entry as it is saved. */
+  function outdated(err: unknown): boolean {
+    if (err instanceof ApiError && (err.code === 'changed' || err.code === 'not-found')) {
+      done(null)
+      notice = errorMessage(err)
+      return true
+    }
+    return false
+  }
+
+  async function add(values: EntryValues) {
+    done(await addEntry(values))
+  }
+
+  /** The entry being corrected, as it was when the form opened. */
+  function opened(): Entry {
+    if (editing === null || editing === 'new') {
+      throw new Error('no entry is being corrected')
+    }
+    return editing
+  }
+
+  async function correct(values: EntryValues) {
+    try {
+      done(await updateEntry(opened(), values))
+    } catch (err) {
+      if (!outdated(err)) {
+        throw err
+      }
+    }
+  }
+
+  async function remove() {
+    try {
+      await deleteEntry(opened())
+      done(null)
+    } catch (err) {
+      if (!outdated(err)) {
+        throw err
+      }
+    }
+  }
 
   // The From–to fields show the range as asked for.
   $effect(() => {
@@ -120,11 +222,11 @@ SPDX-License-Identifier: GPL-3.0-or-later
     </form>
   {/if}
   <div class="period">
-    <button aria-label="Previous" title="Previous" disabled={!shown} onclick={() => shown && go(shift(query, shown.start, shown.end, -1))}
+    <button aria-label="Previous" title="Previous" disabled={!current} onclick={() => shown && go(shift(query, shown.start, shown.end, -1))}
       >←</button
     >
     <h2 id="period-heading">{shown ? formatRange(shown.start, shown.end, clock) : 'Entries'}</h2>
-    <button aria-label="Next" title="Next" disabled={!shown} onclick={() => shown && go(shift(query, shown.start, shown.end, 1))}
+    <button aria-label="Next" title="Next" disabled={!current} onclick={() => shown && go(shift(query, shown.start, shown.end, 1))}
       >→</button
     >
     <button onclick={today}>Today</button>
@@ -135,7 +237,33 @@ SPDX-License-Identifier: GPL-3.0-or-later
   <p class="error" role="alert">{loadError}</p>
 {/if}
 
+{#if notice}
+  <p class="notice" role="status">{notice}</p>
+{/if}
+{#if saved && shown && !savedShown}
+  <p class="notice" role="status">
+    Saved. The entry is now on
+    <a href={routeHash({ page: 'entries', query: { kind: 'day', date: dateInput(saved.start) } })}
+      >{formatDate(saved.start, clock)}</a
+    >, outside the period shown.
+  </p>
+{/if}
+
 {#if shown}
+  {#if editing === 'new'}
+    <div class="card add">
+      <EntryForm
+        projects={shown.projects}
+        day={query.kind === 'day' ? shown.start : clock}
+        onsave={add}
+        oncancel={() => (editing = null)}
+      />
+    </div>
+  {:else}
+    <div class="row">
+      <button onclick={() => (editing = 'new')} disabled={editing !== null}>Add entry</button>
+    </div>
+  {/if}
   {#if clashing > 0}
     <p class="notice clash-notice">
       {clashing === 1 ? '1 entry clashes' : `${clashing} entries clash`} with others. Correct the times, or delete the one
@@ -152,7 +280,18 @@ SPDX-License-Identifier: GPL-3.0-or-later
       </h3>
       <ul class="list">
         {#each g.entries as e (e.id)}
-          <li class={['item', { clash: overlaps(e).length > 0 }]}>
+          {#if editingId === e.id && editing !== null && editing !== 'new'}
+            <li class="item editing">
+              <EntryForm
+                entry={editing}
+                projects={shown.projects}
+                onsave={correct}
+                ondelete={remove}
+                oncancel={() => (editing = null)}
+              />
+            </li>
+          {:else}
+          <li class={['item', { clash: overlaps(e).length > 0, saved: saved?.id === e.id && e.end }]}>
             <span class="time">{formatTime(e.start)}–{e.end ? formatTime(e.end) : 'now'}</span>
             <div>
               <p class="title">{e.message}</p>
@@ -165,7 +304,15 @@ SPDX-License-Identifier: GPL-3.0-or-later
               {/each}
             </div>
             <span class="duration">{formatDuration((e.end ?? clock).getTime() - e.start.getTime())}</span>
+            {#if e.end}
+              <button
+                onclick={() => (editing = $state.snapshot(e))}
+                disabled={editing !== null}
+                aria-label={`Edit ${formatTime(e.start)} ${e.message}`}>Edit</button
+              >
+            {/if}
           </li>
+          {/if}
         {/each}
       </ul>
     </section>

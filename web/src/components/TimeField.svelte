@@ -7,7 +7,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 the command line. Below it, what it means, or why it can't be read. -->
 <script lang="ts">
   import { errorMessage, parseTime } from '../lib/api'
-  import { formatDay, formatTime } from '../lib/format'
+  import { formatDate, formatTime } from '../lib/format'
 
   let {
     label,
@@ -46,7 +46,7 @@ the command line. Below it, what it means, or why it can't be read. -->
     parseTime(text).then(
       (t) => {
         if (n === requests) {
-          meaning = `${formatDay(t)}, ${formatTime(t)}`
+          meaning = `${formatDate(t, new Date())}, ${formatTime(t)}`
           problem = ''
         }
       },

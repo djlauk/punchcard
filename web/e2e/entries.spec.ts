@@ -33,7 +33,7 @@ function day(page: Page, name: string) {
 test('shows the entries of a week, by day, with totals', async ({ page, app }) => {
   await page.goto(app.url + week)
   await expect(heading(page)).toHaveText('Mon 16 – Sun 22 Jun 2025')
-  await expect(page.getByRole('button', { name: 'Week' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: 'Week', exact: true })).toHaveAttribute('aria-pressed', 'true')
 
   const monday = day(page, 'Mon 16 Jun 2025')
   await expect(monday.getByRole('heading')).toHaveText(/Mon 16 Jun 2025\s+·\s+2:30/)
@@ -81,7 +81,7 @@ test('switches between day, week, month and from–to', async ({ page, app }) =>
   await expect(heading(page)).toHaveText('Mon 16 Jun 2025')
   await expect(page.getByRole('listitem')).toHaveCount(2)
 
-  await page.getByRole('button', { name: 'Month' }).click()
+  await page.getByRole('button', { name: 'Month', exact: true }).click()
   await expect(heading(page)).toHaveText('June 2025')
   await expect(page.getByText('last week')).toBeVisible()
   await expect(page.getByText('next month')).toHaveCount(0)
@@ -106,7 +106,7 @@ test('explains a range it cannot read', async ({ page, app }) => {
 test('navigates between the pages', async ({ page, app }) => {
   await page.goto(app.url)
   await page.getByRole('link', { name: 'Entries' }).click()
-  await expect(page.getByRole('button', { name: 'Week' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: 'Week', exact: true })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByRole('link', { name: 'Entries' })).toHaveAttribute('aria-current', 'page')
   await page.getByRole('link', { name: 'Now' }).click()
   await page.getByRole('link', { name: 'Today' }).click()

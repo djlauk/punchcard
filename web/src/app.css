@@ -327,6 +327,48 @@ h2 a {
   color: var(--danger);
 }
 
+/* Entries page: adding and correcting. */
+.day .item.editing {
+  display: block;
+  padding: 0.75rem;
+  background: var(--bg-subtle);
+}
+
+.card.add {
+  margin-top: 1rem;
+}
+
+.confirm {
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid var(--danger);
+  background: var(--bg);
+}
+
+button.danger {
+  border-color: var(--danger);
+  color: var(--bg);
+  background: var(--danger);
+}
+
+button.danger-outline {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+/* An entry just saved: briefly highlighted where it now is. */
+.day .item.saved {
+  animation: saved 3s ease-out;
+}
+
+@keyframes saved {
+  from {
+    background: color-mix(in srgb, var(--accent) 25%, transparent);
+  }
+  to {
+    background: transparent;
+  }
+}
+
 .notice.clash-notice {
   margin-top: 1rem;
   border-left-color: var(--danger);

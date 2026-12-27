@@ -43,6 +43,14 @@ export function dateInput(d: Date): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
 
+/** dateTimeInput gives a time as typed on the command line, with the
+ * seconds only if there are any, so an unchanged time stays exactly the
+ * same: "2026-12-21 08:15", "2026-12-21 08:15:30". */
+export function dateTimeInput(d: Date): string {
+  const seconds = d.getSeconds() ? `:${pad(d.getSeconds())}` : ''
+  return `${dateInput(d)} ${formatTime(d)}${seconds}`
+}
+
 const monthNames = [
   'January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December',
