@@ -74,6 +74,7 @@ func New(opts Options) (*Server, error) {
 	mux.HandleFunc("GET /api/time", s.handleTime)
 	mux.HandleFunc("POST /api/start", s.handleStart)
 	mux.HandleFunc("POST /api/stop", s.handleStop)
+	mux.HandleFunc("POST /api/update-running", s.handleUpdateRunning)
 	mux.HandleFunc("GET /api/entries", s.handleEntries)
 	mux.HandleFunc("POST /api/add", s.handleAdd)
 	mux.HandleFunc("POST /api/update", s.handleUpdate)
@@ -185,6 +186,8 @@ func (s *Server) writeError(w http.ResponseWriter, err error) {
 		writeJSON(w, http.StatusConflict, apiError{Error: err.Error(), Code: "forgotten-stop", Entry: &e})
 	case errors.Is(err, data.ErrEntryNotFound):
 		writeJSON(w, http.StatusNotFound, apiError{Error: err.Error(), Code: "not-found"})
+	case errors.Is(err, data.ErrNotRunning):
+		writeJSON(w, http.StatusConflict, apiError{Error: "You're not working on anything.", Code: "not-running"})
 	case errors.Is(err, data.ErrEntryChanged):
 		writeJSON(w, http.StatusConflict, apiError{Error: err.Error(), Code: "changed"})
 	default:

@@ -134,6 +134,53 @@ test.describe('something running', () => {
     await expect(running(page)).toContainText('teaching · room 12')
   })
 
+  test('corrects it', async ({ page, app }) => {
+    await page.goto(app.url)
+    await running(page).getByRole('button', { name: 'Edit' }).click()
+    const start = page.getByLabel('Start', { exact: true })
+    await expect(start).toHaveValue(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/)
+    // It keeps running: no end, and it isn't deleted here.
+    await expect(page.getByLabel('End', { exact: true })).toHaveCount(0)
+    await expect(running(page).getByRole('button', { name: 'Delete' })).toHaveCount(0)
+
+    await running(page).getByLabel('Description').fill('email and calls')
+    await running(page).getByLabel('Reference').fill('R-7')
+    await start.fill('-45m')
+    await running(page).getByRole('button', { name: 'Save' }).click()
+    await expect(running(page)).toContainText('email and calls')
+    await expect(running(page)).toContainText('admin · R-7')
+    await expect(running(page).locator('.elapsed')).toHaveText(/^0:(44|45|46)$/)
+    expect(await app.cli('work', 'status')).toContain('email and calls')
+  })
+
+  test('refuses a start during a finished entry', async ({ page, app }) => {
+    await page.goto(app.url)
+    await running(page).getByRole('button', { name: 'Edit' }).click()
+    await page.getByLabel('Start', { exact: true }).fill('-100m')
+    await running(page).getByRole('button', { name: 'Save' }).click()
+    await expect(running(page).getByRole('alert')).toContainText('This overlaps with "teaching: class A"')
+    await running(page).getByRole('button', { name: 'Cancel' }).click()
+    await expect(running(page).locator('.elapsed')).toHaveText(/^0:(29|30|31)$/)
+  })
+
+  test('refuses a correction if it was changed elsewhere', async ({ page, app, context }) => {
+    await page.goto(app.url)
+    await running(page).getByRole('button', { name: 'Edit' }).click()
+    await running(page).getByLabel('Description').fill('my change')
+
+    const other = await context.newPage()
+    await other.goto(app.url)
+    await running(other).getByRole('button', { name: 'Edit' }).click()
+    await running(other).getByLabel('Description').fill('their change')
+    await running(other).getByRole('button', { name: 'Save' }).click()
+    await expect(running(other)).toContainText('their change')
+
+    await expect(running(page).getByLabel('Description')).toHaveValue('my change')
+    await running(page).getByRole('button', { name: 'Save' }).click()
+    await expect(running(page).getByRole('alert')).toContainText('This entry was changed elsewhere in the meantime.')
+    await expect(running(page)).toContainText('their change')
+  })
+
   test('shows a change made on the command line', async ({ page, app }) => {
     await page.goto(app.url)
     await expect(running(page)).toContainText('email')

@@ -208,6 +208,37 @@ func (pcd *PunchcardData) SetCurrent(entry *WorkLogEntry) error {
 	return nil
 }
 
+// ErrNotRunning is returned when there is no running entry to change.
+var ErrNotRunning = errors.New("not working on anything")
+
+// UpdateCurrent corrects the running entry. old is the running entry as the
+// caller saw it, updated holds the new values; it keeps running. The checks
+// are those of SetCurrent, except that the running entry can stay in its
+// project if that was closed in the meantime.
+//
+// Errors: ErrNotRunning, ErrEntryChanged if the running entry is no longer
+// the same as old (or another one runs by now), the errors of the checks,
+// and *OverlapError.
+func (pcd *PunchcardData) UpdateCurrent(old, updated *WorkLogEntry) error {
+	if pcd.Current == nil {
+		return ErrNotRunning
+	}
+	if !sameEntry(pcd.Current, old) {
+		return fmt.Errorf("running entry: %w", ErrEntryChanged)
+	}
+	changed := *updated
+	changed.ID = 0
+	changed.End = time.Time{}
+	if err := checkEntry(&changed, pcd.Projects, changed.Project == old.Project); err != nil {
+		return err
+	}
+	if err := pcd.checkOverlap(&changed, 0, false); err != nil {
+		return err
+	}
+	pcd.Current = &changed
+	return nil
+}
+
 // FinishCurrent finishes the Current and adds it to Entries
 func (pcd *PunchcardData) FinishCurrent(t time.Time) error {
 	if pcd.Current == nil {

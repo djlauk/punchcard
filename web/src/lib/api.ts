@@ -115,13 +115,14 @@ export async function getNow(): Promise<Now> {
   return { ...now, running: now.running && toEntry(now.running), today: now.today.map(toEntry) }
 }
 
-/** The values of a finished entry, to add or correct it. */
+/** The values of an entry, to add or correct it; the running one has no
+ * end. */
 export interface EntryValues {
   project: string
   message: string
   reference: string
   start: Date
-  end: Date
+  end?: Date
 }
 
 /** The entry as the page shows it, as the server expects it back. */
@@ -132,7 +133,23 @@ function shownEntry(e: Entry) {
 
 function valuesJSON(v: EntryValues) {
   const { project, message, reference, start, end } = v
-  return { project, message, reference, start: start.toISOString(), end: end.toISOString() }
+  return { project, message, reference, start: start.toISOString(), end: end?.toISOString() }
+}
+
+/** updateRunning corrects the running entry, as the page showed it, and
+ * gives it back as saved. Refused with code "changed" if it was changed
+ * elsewhere, or another one runs by now, and "not-running" if it was
+ * stopped. */
+export async function updateRunning(entry: Entry, values: EntryValues): Promise<Entry> {
+  const { project, message, reference, start } = values
+  const resp = await request('api/update-running', {
+    entry: shownEntry(entry),
+    project,
+    message,
+    reference,
+    start: start.toISOString(),
+  })
+  return toEntry(await resp.json())
 }
 
 /** addEntry adds a finished entry, and gives it back as saved. */

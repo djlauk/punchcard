@@ -151,6 +151,44 @@ func (s *Server) handleStart(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+// updateRunningRequest is the input of POST /api/update-running: the
+// running entry as the page showed it, and its new values.
+type updateRunningRequest struct {
+	Entry     entryJSON  `json:"entry"`
+	Project   string     `json:"project"`
+	Message   string     `json:"message"`
+	Reference string     `json:"reference"`
+	Start     *time.Time `json:"start"`
+}
+
+// handleUpdateRunning corrects the running entry, and answers with it.
+func (s *Server) handleUpdateRunning(w http.ResponseWriter, r *http.Request) {
+	var req updateRunningRequest
+	if err := readRequest(w, r, &req); err != nil {
+		s.writeError(w, err)
+		return
+	}
+	if req.Start == nil {
+		s.writeError(w, &requestError{http.StatusBadRequest, "invalid", "start must be given"})
+		return
+	}
+	old := fromEntryJSON(req.Entry)
+	updated := data.WorkLogEntry{
+		Start:     req.Start.Local().Truncate(time.Second),
+		Project:   strings.TrimSpace(req.Project),
+		Message:   strings.TrimSpace(req.Message),
+		Reference: strings.TrimSpace(req.Reference),
+	}
+	err := s.change(func(pcd *data.PunchcardData) error {
+		return pcd.UpdateCurrent(&old, &updated)
+	})
+	if err != nil {
+		s.writeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, toEntryJSON(updated))
+}
+
 // stopRequest is the input of POST /api/stop.
 type stopRequest struct {
 	// End is the end time; now if missing.

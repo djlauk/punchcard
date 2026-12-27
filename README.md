@@ -50,7 +50,7 @@ For those who prefer the browser over the command line:
 punchcard web
 ```
 
-opens the web view at <http://127.0.0.1:6006/>: **Now** shows what's running, to start, stop, switch and resume work; **Entries** shows the entries of a day, week, month or any range, with totals and clashes, to add forgotten entries, correct and delete them. It works on the same data file, so the command line can be used at the same time, and the page updates when either changes it. Stop it with Ctrl+C.
+opens the web view at <http://127.0.0.1:6006/>: **Now** shows what's running, to start, stop, switch, resume and correct it; **Entries** shows the entries of a day, week, month or any range, with totals and clashes, to add forgotten entries, correct and delete them. It works on the same data file, so the command line can be used at the same time, and the page updates when either changes it. Stop it with Ctrl+C.
 
 - `--port N` uses another port (default: the `PORT` environment variable, else 6006).
 - `--no-open` doesn't open the browser.

@@ -34,6 +34,8 @@ and end. Correcting also offers Delete, which asks first. -->
   // What is typed starts from the entry, and then stays as typed, also when
   // the list updates.
   const initial = untrack(() => ({
+    // The running entry: no end, and it isn't deleted here.
+    running: entry !== undefined && !entry.end,
     project: entry?.project ?? '',
     message: entry?.message ?? '',
     reference: entry?.reference ?? '',
@@ -61,11 +63,15 @@ and end. Correcting also offers Delete, which asks first. -->
       return
     }
     if (!message.trim()) {
-      error = 'Enter a description of what was done.'
+      error = initial.running ? 'Enter a description of what you are working on.' : 'Enter a description of what was done.'
       return
     }
     busy = true
     try {
+      if (initial.running) {
+        await onsave({ project, message, reference, start: await parseTime(start.trim()) })
+        return
+      }
       const [s, e] = await Promise.all([parseTime(start.trim()), parseTime(end.trim())])
       if (e <= s) {
         error = 'The end must be after the start.'
@@ -120,7 +126,9 @@ and end. Correcting also offers Delete, which asks first. -->
     <input type="text" bind:value={reference} placeholder="e.g. a ticket number" />
   </label>
   <TimeField label="Start" bind:value={start} focus={!entry} />
-  <TimeField label="End" bind:value={end} />
+  {#if !initial.running}
+    <TimeField label="End" bind:value={end} />
+  {/if}
   {#if confirming && entry}
     <div class="confirm" role="alertdialog" aria-label="Delete entry">
       <p>
@@ -135,7 +143,7 @@ and end. Correcting also offers Delete, which asks first. -->
     <div class="row">
       <button class="primary" disabled={busy}>{entry ? 'Save' : 'Add'}</button>
       <button type="button" onclick={oncancel} disabled={busy}>Cancel</button>
-      {#if entry && ondelete}
+      {#if entry && ondelete && !initial.running}
         <button type="button" class="danger-outline" onclick={() => (confirming = true)} disabled={busy}>Delete</button>
       {/if}
     </div>

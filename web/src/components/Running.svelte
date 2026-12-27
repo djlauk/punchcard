@@ -3,19 +3,79 @@ SPDX-FileCopyrightText: 2026 Daniel J. Lauk <djlauk@users.noreply.github.com>
 SPDX-License-Identifier: GPL-3.0-or-later
 -->
 
-<!-- What's running, with Stop and Stop at…. -->
+<!-- What's running, with Stop, Stop at… and Edit. -->
 <script lang="ts">
-  import { errorMessage, parseTime, stop, type Entry } from '../lib/api'
+  import {
+    ApiError,
+    errorMessage,
+    parseTime,
+    stop,
+    updateRunning,
+    type Entry,
+    type EntryValues,
+    type Project,
+  } from '../lib/api'
   import { dateInput, formatDay, formatDuration, formatSince, formatTime, sameDay } from '../lib/format'
+  import EntryForm from './EntryForm.svelte'
   import TimeField from './TimeField.svelte'
 
-  let { running, clock, onchange }: { running: Entry | null; clock: Date; onchange: () => void } = $props()
+  let {
+    running,
+    projects,
+    clock,
+    onchange,
+  }: {
+    running: Entry | null
+    /** The open projects. */
+    projects: Project[]
+    clock: Date
+    onchange: () => void
+  } = $props()
 
   let error = $state('')
   let busy = $state(false)
   // Asking for the end time, for Stop at….
   let asking = $state(false)
   let end = $state('')
+  // Correcting: the running entry as it was when the form opened; a change
+  // is checked against that.
+  let editing = $state<Entry | null>(null)
+
+  // The open projects, and the running entry's own, if it was closed
+  // meanwhile: it can stay there.
+  const choices = $derived(
+    running && !projects.some((p) => p.name === running.project)
+      ? [...projects, { name: running.project, description: '', reference: '', closed: true }]
+      : projects,
+  )
+
+  function edit() {
+    if (running) {
+      error = ''
+      asking = false
+      editing = $state.snapshot(running)
+    }
+  }
+
+  async function save(values: EntryValues) {
+    if (!editing) {
+      return
+    }
+    try {
+      await updateRunning(editing, values)
+    } catch (err) {
+      // Changed or stopped elsewhere: close the form, and say so.
+      if (err instanceof ApiError && (err.code === 'changed' || err.code === 'not-running')) {
+        editing = null
+        error = errorMessage(err)
+        onchange()
+        return
+      }
+      throw err
+    }
+    editing = null
+    onchange()
+  }
 
   const earlier = $derived(running !== null && !sameDay(running.start, clock))
 
@@ -70,6 +130,11 @@ SPDX-License-Identifier: GPL-3.0-or-later
     {#if earlier}
       <p class="notice">This has been running since {formatDay(running.start)}. Did you forget to stop it?</p>
     {/if}
+    {#if editing}
+      <div class="card">
+        <EntryForm entry={editing} projects={choices} onsave={save} oncancel={() => (editing = null)} />
+      </div>
+    {:else}
     <div class="card">
       <p class="title">{running.message}</p>
       <p class="muted">
@@ -93,7 +158,9 @@ SPDX-License-Identifier: GPL-3.0-or-later
       <div class="row">
         <button class="primary" onclick={() => doStop()} disabled={busy}>Stop</button>
         <button onclick={askEnd} disabled={busy}>Stop at…</button>
+        <button onclick={edit} disabled={busy}>Edit</button>
       </div>
+    {/if}
     {/if}
   {:else}
     <p class="muted">You're not working on anything.</p>
