@@ -4,6 +4,7 @@
 package timeinput
 
 import (
+	"strings"
 	"testing"
 	"time"
 	_ "time/tzdata" // time zone data, independent of the machine
@@ -121,6 +122,68 @@ func TestParseTimeAsksForTheTimeOfDay(t *testing.T) {
 	_, err := ParseTime("-1", now)
 	if err == nil || err.Error() != `invalid time "-1": add the time of day, e.g. "-1 8:15"` {
 		t.Errorf("unexpected error: %v", err)
+	}
+}
+
+func TestParseTimeAcrossDaylightSavingChanges(t *testing.T) {
+	loc := zurich(t)
+	// On 29 March the clocks jump from 01:59:59 to 03:00:00.
+	now := time.Date(2026, 3, 29, 1, 30, 0, 0, loc)
+	for _, s := range []string{"02:00", "2:30", "0215", "2026-03-29T02:59:59"} {
+		if val, err := ParseTime(s, now); err == nil || !strings.Contains(err.Error(), "does not exist") {
+			t.Errorf("ParseTime(%q): expected a nonexistent time error, got %v, %v", s, val, err)
+		}
+	}
+	// A relative hour still means an hour of elapsed time.
+	if val, err := ParseTime("+1h", now); err != nil || !val.Equal(now.Add(time.Hour)) {
+		t.Errorf("ParseTime(+1h): got %v, %v", val, err)
+	}
+	// The repeated hour in October is a valid time of day.
+	const repeated = "2026-10-25T02:30"
+	if val, err := ParseTime(repeated, now); err != nil || val.Format("2006-01-02T15:04") != repeated {
+		t.Errorf("ParseTime during the repeated hour: got %v, %v", val, err)
+	}
+}
+
+func TestParseTimeWhenMidnightIsSkipped(t *testing.T) {
+	loc, err := time.LoadLocation("America/Santiago")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// 6 September starts at 01:00. Using midnight as the date can
+	// move even a valid time such as 08:15 to the previous day.
+	now := time.Date(2026, 9, 6, 23, 30, 0, 0, loc) // already 7 September in UTC
+	for _, s := range []string{"0:30", ". 0:30", "today 0:30", "2026-09-06T00:30"} {
+		if val, err := ParseTime(s, now); err == nil {
+			t.Errorf("ParseTime(%q): expected an error, got %v", s, val)
+		}
+	}
+	cases := map[string]int{
+		"815":            6,
+		"today 815":      6,
+		"2026-09-06 815": 6,
+		"-1 815":         5,
+		"tomorrow 815":   7,
+	}
+	for s, day := range cases {
+		expected := time.Date(2026, 9, day, 8, 15, 0, 0, loc)
+		if val, err := ParseTime(s, now); err != nil || !val.Equal(expected) {
+			t.Errorf("ParseTime(%q): expected %v, got %v, %v", s, expected, val, err)
+		}
+	}
+}
+
+func TestParseTimeWhenWholeDayIsSkipped(t *testing.T) {
+	loc, err := time.LoadLocation("Pacific/Apia")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The day after 29 December 2011 was 31 December.
+	now := time.Date(2011, 12, 29, 12, 0, 0, 0, loc)
+	for _, s := range []string{"2011-12-30 08:15", "+1 815"} {
+		if val, err := ParseTime(s, now); err == nil {
+			t.Errorf("ParseTime(%q): expected an error, got %v", s, val)
+		}
 	}
 }
 

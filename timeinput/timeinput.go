@@ -112,22 +112,37 @@ func ParseTime(s string, now time.Time) (time.Time, error) {
 		return now.Add(d).Truncate(time.Second), nil
 	}
 	dayPart, clockPart, found := cut(s)
-	if !found {
-		if t, ok := clock(StartOfDay(now), s); ok {
-			return t, nil
+	// Do calendar arithmetic in UTC using today's local date. Local
+	// midnight may not exist, even when the requested time does.
+	year, month, d := now.Date()
+	today := time.Date(year, month, d, 0, 0, 0, 0, time.UTC)
+	date := today
+	if found {
+		var ok bool
+		date, ok = parseDate(dayPart, today)
+		if !ok {
+			return time.Time{}, fmt.Errorf("invalid time %q: invalid day %q: %s", s, dayPart, dateHelp)
 		}
-		if _, ok := parseDate(s, now); ok {
+	} else {
+		clockPart = s
+	}
+	hour, minute, second, ok := clock(clockPart)
+	if !ok {
+		if found {
+			return time.Time{}, fmt.Errorf("invalid time %q: invalid time of day %q: use e.g. 8:15, 08:15:30 or 0815", s, clockPart)
+		}
+		if _, ok := parseDate(s, today); ok {
 			return time.Time{}, fmt.Errorf("invalid time %q: add the time of day, e.g. %q", s, s+" 8:15")
 		}
 		return time.Time{}, fmt.Errorf("invalid time %q: %s", s, timeHelp)
 	}
-	d, ok := parseDate(dayPart, now)
-	if !ok {
-		return time.Time{}, fmt.Errorf("invalid time %q: invalid day %q: %s", s, dayPart, dateHelp)
-	}
-	t, ok := clock(StartOfDay(d), clockPart)
-	if !ok {
-		return time.Time{}, fmt.Errorf("invalid time %q: invalid time of day %q: use e.g. 8:15, 08:15:30 or 0815", s, clockPart)
+	year, month, d = date.Date()
+	t := time.Date(year, month, d, hour, minute, second, 0, now.Location())
+	// time.Date silently shifts skipped times, sometimes by a whole day.
+	y, mo, day := t.Date()
+	h, min, sec := t.Clock()
+	if y != year || mo != month || day != d || h != hour || min != minute || sec != second {
+		return time.Time{}, fmt.Errorf("invalid time %q: this local time does not exist on %s", s, date.Format(time.DateOnly))
 	}
 	return t, nil
 }
@@ -140,9 +155,8 @@ func cut(s string) (dayPart, clockPart string, found bool) {
 	return strings.Cut(s, "T")
 }
 
-// clock returns the time of day s on the day starting at midnight.
-func clock(midnight time.Time, s string) (time.Time, bool) {
-	var hour, minute, second int
+// clock reads a time of day, without a date or time zone.
+func clock(s string) (hour, minute, second int, ok bool) {
 	if m := clockRE.FindStringSubmatch(s); m != nil {
 		hour, minute = atoi(m[1]), atoi(m[2])
 		if m[3] != "" {
@@ -151,13 +165,9 @@ func clock(midnight time.Time, s string) (time.Time, bool) {
 	} else if m := compactTimeRE.FindStringSubmatch(s); m != nil {
 		hour, minute = atoi(m[1]), atoi(m[2])
 	} else {
-		return time.Time{}, false
+		return 0, 0, 0, false
 	}
-	if hour > 23 || minute > 59 || second > 59 {
-		return time.Time{}, false
-	}
-	year, month, d := midnight.Date()
-	return time.Date(year, month, d, hour, minute, second, 0, midnight.Location()), true
+	return hour, minute, second, hour < 24 && minute < 60 && second < 60
 }
 
 // day returns the start of the given day, if it exists: 30 February
